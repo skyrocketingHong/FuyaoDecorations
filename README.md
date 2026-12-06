@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>Seasonal decoration layers, festival artwork and a monthly schedule calendar for browser applications.</p>
-  <img alt="npm package version 27.0.1" src="https://img.shields.io/badge/version-27.0.1-blue">
+  <img alt="npm package version 27.0.2" src="https://img.shields.io/badge/version-27.0.2-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -16,7 +16,7 @@ npm ci
 npm test
 npm pack
 # Run in the consuming application after copying the package.
-npm install --save-exact ./vendor/fuyao-decorations-27.0.1.tgz
+npm install --save-exact ./vendor/fuyao-decorations-27.0.2.tgz
 ```
 
 ```ts
@@ -55,7 +55,7 @@ const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#c
 // calendar.destroy() when leaving the view.
 ```
 
-The current list follows the host's time zone. Each date shows effects with any scheduled interval on that date, including partial-day and overnight rules. Arrow keys move between dates.
+The month grid counts distinct effects scheduled on each date. The selected date lists each effect once with its local time slots, including the portion of an overnight rule within that date. Today's list marks effects that are active now in the host's time zone. Arrow keys move between dates.
 
 ## Build and maintain
 

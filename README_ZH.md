@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>适用于浏览器应用的四季动效、节庆插画和装饰排班月历。</p>
-  <img alt="npm 版本 27.0.1" src="https://img.shields.io/badge/version-27.0.1-blue">
+  <img alt="npm 版本 27.0.2" src="https://img.shields.io/badge/version-27.0.2-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -16,7 +16,7 @@ npm ci
 npm test
 npm pack
 # 将包复制到使用方后，在使用方目录运行
-npm install --save-exact ./vendor/fuyao-decorations-27.0.1.tgz
+npm install --save-exact ./vendor/fuyao-decorations-27.0.2.tgz
 ```
 
 ```ts
@@ -55,7 +55,7 @@ const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#c
 // 离开页面时调用 calendar.destroy()。
 ```
 
-当前生效列表按指定时区计算。月历标出当天任何时段内会展示的装饰，包含跨午夜排班。选中日期可查看明细，也可以用方向键逐日或逐周移动。
+月历统计每个日期安排了多少种装饰。选中日期后，每种装饰只列一次，并显示当地生效时段。跨午夜的排班按日期拆开。选中今天时，明细按指定时区标记当前生效的装饰。方向键可逐日或逐周移动。
 
 ## 构建与维护
 

@@ -21,13 +21,53 @@ test("calendar marks timed-only effects, deduplicates stacking and respects date
   assert.deepEqual(decorationsOnDate([constrained], available, day), []);
 });
 
-test("calendar shows active rules, provides date details and navigates by keyboard and month controls", () => {
+test("calendar lists each effect once with merged local time slots and updates active status in the selected day", (t) => {
+  let now = "2026-12-25T00:05";
+  t.mock.method(Temporal.Now, "zonedDateTimeISO", (zone) => Temporal.ZonedDateTime.from(`${now}[${zone}]`));
+  const dom = new JSDOM('<main id="host"></main>');
+  const { document, Event } = dom.window;
+  const host = document.querySelector("#host");
+  const ranges = [
+    ...rules,
+    { id: "overlap", effect: "fireworks", enabled: true, schedule: { mode: "daily", start: "21:30", end: "22:15" } },
+    { id: "adjacent", effect: "fireworks", enabled: true, schedule: { mode: "daily", start: "22:15", end: "22:30" } },
+    { id: "morning", effect: "fireworks", enabled: true, schedule: { mode: "daily", start: "07:00", end: "08:00" } },
+    { id: "overnight", effect: "owl", enabled: true, schedule: { mode: "daily", start: "23:00", end: "01:00" } },
+    { id: "multi", effect: "multi", enabled: true, schedule: {
+      mode: "calendar", calendar: "gregorian", repeat: "once", start: "2026-12-24", days: 2, startTime: "22:00", endTime: "00:30"
+    } },
+  ];
+  const widget = mountDecorationCalendar(host, {
+    rules: ranges, labels: new Map([...labels, ["owl", "夜间"], ["multi", "多日"]]), locale: "zh-CN", timeZone: "Asia/Shanghai",
+  });
+  const names = () => [...host.querySelectorAll(".fuyao-calendar-entry-name > span:first-child")].map(node => node.textContent);
+  const times = () => [...host.querySelectorAll(".fuyao-calendar-time")].map(node => node.textContent);
+  const active = () => [...host.querySelectorAll(".fuyao-calendar-status:not([hidden])")].map(node => node.previousElementSibling.textContent);
+  try {
+    assert.deepEqual(names(), ["飘雪", "烟花", "跨午夜", "夜间", "多日"]);
+    assert.deepEqual(times(), ["全天", "07:00 至 08:00、21:00 至 22:30", "00:00 至 00:10", "00:00 至 01:00、23:00 至 24:00", "00:00 至 00:30"]);
+    assert.deepEqual(active(), ["飘雪", "跨午夜", "夜间", "多日"]);
+    const firstEntry = host.querySelector(".fuyao-calendar-entry");
+    now = "2026-12-25T00:10";
+    document.dispatchEvent(new Event("visibilitychange"));
+    assert.deepEqual(active(), ["飘雪", "夜间", "多日"]);
+    assert.equal(host.querySelector(".fuyao-calendar-entry"), firstEntry);
+    host.querySelector('[data-day="2026-12-24"]').click();
+    assert.deepEqual(active(), []);
+    assert.deepEqual(times(), ["07:00 至 08:00、21:00 至 22:30", "全天", "23:55 至 24:00", "00:00 至 01:00、23:00 至 24:00", "22:00 至 24:00"]);
+  } finally {
+    widget.destroy();
+    dom.window.close();
+  }
+});
+
+test("calendar navigates by keyboard and month controls and updates day details", () => {
   const dom = new JSDOM('<main id="host"></main>');
   const { document, KeyboardEvent } = dom.window;
   const host = document.querySelector("#host");
   const widget = mountDecorationCalendar(host, { rules, labels, locale: "zh-CN", timeZone: "Asia/Shanghai" });
   try {
-    assert.match(host.textContent, /当前生效.*飘雪/s);
+    assert.equal(host.querySelectorAll(".fuyao-calendar-entry-name > span:first-child").length >= 1, true);
     assert.equal(host.querySelectorAll('[aria-current="date"]').length, 1);
     let selected = host.querySelector('[aria-pressed="true"]');
     const expected = Temporal.PlainDate.from(selected.dataset.day).add({ days: 7 }).toString();
@@ -39,7 +79,7 @@ test("calendar shows active rules, provides date details and navigates by keyboa
     host.querySelector('[aria-label="下个月"]').click();
     assert.notEqual(host.querySelector(".fuyao-calendar-month").textContent, month);
     widget.update({ rules: [], labels });
-    assert.match(host.querySelector(".fuyao-calendar-active").textContent, /当前没有生效/);
+    assert.match(host.querySelector(".fuyao-calendar-detail").textContent, /当天没有安排/);
     assert.equal(host.querySelectorAll(".fuyao-calendar-count").length, 0);
   } finally {
     widget.destroy();

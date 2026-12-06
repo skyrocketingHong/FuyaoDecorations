@@ -2,22 +2,23 @@
   --calendar-accent: var(--primary, light-dark(#ad2d38, #ff8390));
   --calendar-ink: var(--foreground, light-dark(#201d21, #f5f0f4));
   --calendar-muted: var(--muted-foreground, light-dark(#625d64, #bfb7c0));
+  --calendar-border: var(--border, light-dark(#e2dfe3, #403b43));
   display: grid;
   gap: 14px;
   inline-size: min(100%, 23rem);
   color: var(--calendar-ink);
   font-variant-numeric: tabular-nums;
 }
-.fuyao-calendar :is(h3, h4, ol, p) { margin: 0; }
+.fuyao-calendar :is(h3, h4, ul, p) { margin: 0; }
 .fuyao-calendar h3 { font-size: .92rem; font-weight: 650; }
 .fuyao-calendar h4 { font-size: .80rem; font-weight: 600; }
-.fuyao-calendar-active, .fuyao-calendar-detail { display: grid; gap: 5px; }
+.fuyao-calendar-detail { display: grid; gap: 5px; }
 .fuyao-calendar-body {
   display: grid;
   gap: 8px;
   padding: 10px;
   background: var(--card, light-dark(#faf9fa, #222024));
-  border: 1px solid var(--border, light-dark(#e2dfe3, #403b43));
+  border: 1px solid var(--calendar-border);
   border-radius: var(--radius-md, 8px);
 }
 .fuyao-calendar-head, .fuyao-calendar-controls { display: flex; align-items: center; gap: 4px; }
@@ -44,7 +45,19 @@
   border-color: color-mix(in srgb, var(--calendar-accent) 45%, transparent);
 }
 .fuyao-calendar-count { grid-row: 2; font-size: .59rem; line-height: 1; font-weight: 670; color: var(--calendar-accent); }
-.fuyao-calendar-list { padding-inline-start: 1.4em; font-size: .8rem; }
+.fuyao-calendar-list { padding: 0; list-style: none; font-size: .8rem; }
+.fuyao-calendar-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding-block: 4px;
+}
+.fuyao-calendar-entry + .fuyao-calendar-entry { border-block-start: 1px solid var(--calendar-border); }
+.fuyao-calendar-entry-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; overflow-wrap: anywhere; }
+.fuyao-calendar-status { color: var(--calendar-accent); font-size: .69rem; font-weight: 650; }
+.fuyao-calendar-time { color: var(--calendar-muted); }
 .fuyao-calendar-empty { font-size: .8rem; color: var(--calendar-muted); }
 @media (hover: hover) {
   .fuyao-calendar-controls button:hover, .fuyao-calendar-day:hover {
