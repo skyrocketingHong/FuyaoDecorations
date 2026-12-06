@@ -1,0 +1,30 @@
+.decoration-illustration,
+.decoration-detail {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: clamp(154px, 22vw, 294px);
+  height: auto;
+}
+
+/* Distant geese above the mountain pass. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.decoration-detail) { --detail-window: 15.75% 15.76%, 34.25% 15.76%, 34.25% 31.52%, 15.75% 31.52%, 15.75% 15.76%; }
+  body:has(.decoration-detail) .decoration-illustration {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
+  }
+  .decoration-detail {
+    display: block;
+    clip-path: polygon(var(--detail-window));
+    transform-origin: 25% 25.45%;
+    animation: ridge-geese 13s ease-in-out infinite;
+  }
+  @keyframes ridge-geese {
+    0% { transform: translate(-2.8%, 2%) rotate(-2deg); opacity: 0; }
+    12% { transform: translate(-1.9%, 1.4%) rotate(-1deg); opacity: 0.9; }
+    34% { transform: translate(0, -.4%) rotate(-4deg); opacity: 1; }
+    56% { transform: translate(2%, -1%) rotate(1deg); opacity: 1; }
+    76% { transform: translate(3.6%, -2.5%) rotate(-3deg); opacity: 0.85; }
+    90%, 100% { transform: translate(5%, -3.1%) rotate(0deg); opacity: 0; }
+  }
+}

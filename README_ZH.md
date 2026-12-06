@@ -1,0 +1,72 @@
+<p align="center"><a href="README.md">English</a> · 简体中文</p>
+
+<div align="center">
+  <h1>FuyaoDecorations</h1>
+  <p>适用于浏览器应用的四季动效、节庆插画和装饰排班月历。</p>
+  <img alt="npm 版本 27.0.0" src="https://img.shields.io/badge/version-27.0.0-blue">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
+</div>
+
+## 快速开始
+
+使用 Node 22.13 或更新版本构建。生成的 tarball 可以直接安装，或存入应用的依赖目录后以 `file:` 固定版本。
+
+```sh
+npm ci
+npm test
+npm pack
+# 将包复制到使用方后，在使用方目录运行
+npm install --save-exact ./vendor/fuyao-decorations-27.0.0.tgz
+```
+
+```ts
+import { mountDecoration } from "fuyao-decorations";
+import "fuyao-decorations/style.css";
+
+const snow = mountDecoration(document.body, "snowfall");
+const village = mountDecoration(document.body, "winter-village");
+
+snow.setPaused(true);
+snow.setPaused(false);
+// 离开页面时销毁两个实例。
+village.destroy();
+snow.destroy();
+```
+
+多层装饰按 DOM 顺序叠放，每个实例可以单独暂停和销毁。设置页可以为每个效果保留固定的承载节点，调整其顺序时无需重新创建动画实例。
+
+## 排班与月历
+
+`fuyao-decorations/catalog` 提供内置效果目录和预设。`fuyao-decorations/schedule` 按当地日期和时刻匹配规则，返回去重并保留叠放顺序的效果。排班支持四季、节气、公历、农历和时段。时区与排班保存由使用方管理。
+
+```ts
+import { mountDecorationCalendar } from "fuyao-decorations/calendar-widget";
+import "fuyao-decorations/calendar-widget.css";
+
+const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#calendar")!, {
+  locale: "zh-CN",
+  timeZone: "Asia/Shanghai",
+  rules: [{ id: "winter", effect: "snowfall", enabled: true, schedule: { mode: "period", period: "winter" } }],
+  labels: new Map([["snowfall", "飘雪"]]),
+});
+
+// 使用方保存排班后更新显示。
+// calendar.update({ rules, labels });
+// 离开页面时调用 calendar.destroy()。
+```
+
+当前生效列表按指定时区计算。月历标出当天任何时段内会展示的装饰，包含跨午夜排班。选中日期可查看明细，也可以用方向键逐日或逐周移动。
+
+## 构建与维护
+
+| 路径 | 内容 |
+|---|---|
+| `src/` | ESM TypeScript 动效、排班匹配和月历 |
+| `packs/decoration.festivals/` | 节日插画、节气生成器及预设 |
+| `packs/decoration.snow/` | 四季素材及预设 |
+| `tools/build-resources.mjs` | 生成资源地址索引和浏览器样式 |
+| `tests/` | 日历、渲染生命周期、叠放以及动效测试 |
+
+编辑节气画稿后运行 `npm run generate:solar`。通过 `npm test` 后打包，将各使用方更新到同一份 tarball。机器人平台的签名装饰归档也读取包内资源。
+
+模块基于标准 DOM API，包含 40 种效果、46 条预设和 38 幅 SVG，适用于 React、Svelte 和普通浏览器应用。各应用管理自己的配置界面、权限和持久化。[素材来源和依赖许可](NOTICE.md)

@@ -1,0 +1,31 @@
+.decoration-illustration,
+.decoration-detail {
+  position: fixed;
+  top: 3.7rem;
+  right: 0;
+  width: clamp(132px, 19vw, 259px);
+  height: auto;
+}
+
+/* Two stars in the space above the bridge. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.decoration-detail) { --detail-window: 41.01% 12.99%, 58.99% 12.99%, 58.99% 36.36%, 41.01% 36.36%, 41.01% 12.99%; }
+  body:has(.decoration-detail) .decoration-illustration {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
+  }
+  .decoration-detail {
+    display: block;
+    clip-path: polygon(var(--detail-window));
+    transform-origin: 49.64% 27.27%;
+    animation: river-stars 7.7s ease-in-out infinite;
+  }
+  @keyframes river-stars {
+    0% { transform: scale(.92); opacity: 0.64; }
+    20% { transform: scale(.98); opacity: 0.8; }
+    36% { transform: scale(1.08); opacity: 1; }
+    49% { transform: scale(.96); opacity: 0.72; }
+    62% { transform: scale(1.02); opacity: 0.88; }
+    81% { transform: scale(.91); opacity: 0.52; }
+    100% { transform: scale(.92); opacity: 0.64; }
+  }
+}

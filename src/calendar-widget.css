@@ -1,0 +1,53 @@
+.fuyao-calendar {
+  --calendar-accent: var(--primary, light-dark(#ad2d38, #ff8390));
+  --calendar-ink: var(--foreground, light-dark(#201d21, #f5f0f4));
+  --calendar-muted: var(--muted-foreground, light-dark(#625d64, #bfb7c0));
+  display: grid;
+  gap: 14px;
+  inline-size: min(100%, 23rem);
+  color: var(--calendar-ink);
+  font-variant-numeric: tabular-nums;
+}
+.fuyao-calendar :is(h3, h4, ol, p) { margin: 0; }
+.fuyao-calendar h3 { font-size: .92rem; font-weight: 650; }
+.fuyao-calendar h4 { font-size: .80rem; font-weight: 600; }
+.fuyao-calendar-active, .fuyao-calendar-detail { display: grid; gap: 5px; }
+.fuyao-calendar-body {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--card, light-dark(#faf9fa, #222024));
+  border: 1px solid var(--border, light-dark(#e2dfe3, #403b43));
+  border-radius: var(--radius-md, 8px);
+}
+.fuyao-calendar-head, .fuyao-calendar-controls { display: flex; align-items: center; gap: 4px; }
+.fuyao-calendar-head { justify-content: space-between; flex-wrap: wrap; }
+.fuyao-calendar-month { font-size: .9rem; font-weight: 670; }
+.fuyao-calendar :is(button):focus-visible { outline: 2px solid var(--calendar-accent); outline-offset: 1px; }
+.fuyao-calendar-controls button {
+  font: inherit; font-size: .79rem; color: inherit; background: transparent;
+  border: 1px solid transparent; border-radius: 5px; min-inline-size: 28px;
+  min-block-size: 28px; padding: 1px 7px; cursor: pointer;
+}
+.fuyao-calendar-week, .fuyao-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.fuyao-calendar-week { color: var(--calendar-muted); font-size: .69rem; text-align: center; }
+.fuyao-calendar-blank, .fuyao-calendar-day {
+  display: grid; place-items: center; align-content: center; grid-template-rows: auto 10px;
+  min-block-size: 36px; border-radius: 6px; background: transparent;
+  border: 1px solid transparent; padding: 2px; font: inherit; font-size: .8rem;
+}
+.fuyao-calendar-blank { color: var(--calendar-muted); opacity: .68; }
+.fuyao-calendar-day { color: inherit; cursor: pointer; }
+.fuyao-calendar-day[aria-current="date"] { color: var(--calendar-accent); font-weight: 700; }
+.fuyao-calendar-day[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--calendar-accent) 13%, transparent);
+  border-color: color-mix(in srgb, var(--calendar-accent) 45%, transparent);
+}
+.fuyao-calendar-count { grid-row: 2; font-size: .59rem; line-height: 1; font-weight: 670; color: var(--calendar-accent); }
+.fuyao-calendar-list { padding-inline-start: 1.4em; font-size: .8rem; }
+.fuyao-calendar-empty { font-size: .8rem; color: var(--calendar-muted); }
+@media (hover: hover) {
+  .fuyao-calendar-controls button:hover, .fuyao-calendar-day:hover {
+    background: color-mix(in srgb, var(--calendar-accent) 10%, transparent);
+  }
+}

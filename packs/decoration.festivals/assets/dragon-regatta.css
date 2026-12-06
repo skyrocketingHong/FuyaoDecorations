@@ -1,0 +1,29 @@
+.decoration-illustration,
+.decoration-detail {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: clamp(152px, 21vw, 281px);
+  height: auto;
+}
+
+/* The small wake behind the stern. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.decoration-detail) { --detail-window: 1.66% 72.54%, 20.53% 72.54%, 20.53% 90.85%, 1.66% 90.85%, 1.66% 72.54%; }
+  body:has(.decoration-detail) .decoration-illustration {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
+  }
+  .decoration-detail {
+    display: block;
+    clip-path: polygon(var(--detail-window));
+    transform-origin: 12.91% 80.99%;
+    animation: wake-spreading 4.6s ease-in-out infinite;
+  }
+  @keyframes wake-spreading {
+    0% { transform: translate(1.9%, -.1%) scaleX(.62); opacity: 0; }
+    20% { transform: translate(1%, -.2%) scaleX(.79); opacity: 0.83; }
+    43% { transform: translate(-.55%, .18%) scaleX(.99); opacity: 1; }
+    78% { transform: translate(-2.3%, .6%) scaleX(1.18); opacity: 0.43; }
+    100% { transform: translate(-3.2%, .85%) scaleX(1.25); opacity: 0; }
+  }
+}

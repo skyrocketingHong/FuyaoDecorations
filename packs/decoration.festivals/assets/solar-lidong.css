@@ -1,0 +1,16 @@
+.decoration-illustration, .term-base, .term-detail {
+  position: absolute; right: 0; bottom: 0; width: clamp(196px, 23vw, 398px); height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-term-views] .decoration-illustration { display: none; }
+  [data-term-views] :is(.term-base, .term-detail) { display: block; }
+  .term-detail { transform-origin: 61.11% 42.58%;
+  animation: term-flight 9.4s ease-in-out -3.4s infinite; }
+}
+@keyframes term-flight {
+  0% { transform: translate(2%, 2%) rotate(2deg); opacity: 0; }
+  17% { opacity: 1; }
+  45% { transform: translate(-1%, -2%) rotate(-4deg); }
+  77% { opacity: 1; }
+  100% { transform: translate(-7%, -4%) rotate(-1deg); opacity: 0; }
+}

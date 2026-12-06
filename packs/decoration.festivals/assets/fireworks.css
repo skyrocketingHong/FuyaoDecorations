@@ -1,0 +1,7 @@
+.decoration-illustration {
+  position: fixed;
+  top: 4.2rem;
+  right: 1.5%;
+  width: clamp(142px, 22vw, 306px);
+  height: auto;
+}

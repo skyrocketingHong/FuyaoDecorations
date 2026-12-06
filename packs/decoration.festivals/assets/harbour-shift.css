@@ -1,0 +1,31 @@
+.decoration-illustration,
+.decoration-detail {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: clamp(157px, 21vw, 282px);
+  height: auto;
+}
+
+/* Crane hook suspended from the boom. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.decoration-detail) { --detail-window: 46% 22.15%, 50.33% 22.15%, 50.33% 41.14%, 46% 41.14%, 46% 22.15%; }
+  body:has(.decoration-detail) .decoration-illustration {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
+  }
+  .decoration-detail {
+    display: block;
+    clip-path: polygon(var(--detail-window));
+    transform-origin: 48.33% 22.15%;
+    animation: crane-hoist 9.6s ease-in-out infinite;
+  }
+  @keyframes crane-hoist {
+    0% { transform: rotate(-1deg) scaleY(1); }
+    18% { transform: rotate(-.4deg) scaleY(.97); }
+    40% { transform: rotate(2.6deg) scaleY(.77); }
+    55% { transform: rotate(-.7deg) scaleY(.77); }
+    76% { transform: rotate(1.6deg) scaleY(.95); }
+    91% { transform: rotate(-1.8deg) scaleY(1); }
+    100% { transform: rotate(-1deg) scaleY(1); }
+  }
+}

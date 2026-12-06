@@ -1,0 +1,33 @@
+{
+  "name": "fuyao-decorations",
+  "version": "27.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Framework-independent seasonal decorations, festival artwork and calendar schedules.",
+  "engines": { "node": ">=22.13" },
+  "files": ["dist", "packs/decoration.festivals/assets", "packs/decoration.snow/assets", "README_ZH.md", "NOTICE.md", "licenses"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./catalog": { "types": "./dist/catalog.d.ts", "import": "./dist/catalog.js" },
+    "./calendar": { "types": "./dist/calendar.d.ts", "import": "./dist/calendar.js" },
+    "./schedule": { "types": "./dist/schedule.d.ts", "import": "./dist/schedule.js" },
+    "./snow": { "types": "./dist/snow.d.ts", "import": "./dist/snow.js" },
+    "./fireworks": { "types": "./dist/fireworks.d.ts", "import": "./dist/fireworks.js" },
+    "./seasonal": { "types": "./dist/seasonal.d.ts", "import": "./dist/seasonal.js" },
+    "./calendar-widget": { "types": "./dist/calendar-widget.d.ts", "import": "./dist/calendar-widget.js" },
+    "./calendar-widget.css": "./dist/calendar-widget.css",
+    "./style.css": "./dist/style.css",
+    "./snow.css": "./dist/snow.css",
+    "./packs/*": "./packs/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "generate:solar": "node packs/decoration.festivals/generate-solar-scenes.mjs",
+    "build": "tsc -p tsconfig.json && node tools/build-resources.mjs",
+    "test": "npm run build && node --experimental-strip-types --test tests/*.test.*",
+    "prepack": "npm run build"
+  },
+  "dependencies": { "@js-temporal/polyfill": "^0.5.1", "tyme4ts": "~1.5.6" },
+  "devDependencies": { "jsdom": "29.1.1", "postcss": "^8.5.0", "typescript": "~5.9.3" }
+}

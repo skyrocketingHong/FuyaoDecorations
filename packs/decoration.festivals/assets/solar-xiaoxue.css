@@ -1,0 +1,16 @@
+.decoration-illustration, .term-base, .term-detail {
+  position: absolute; right: 0; bottom: 0; width: clamp(196px, 23vw, 398px); height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-term-views] .decoration-illustration { display: none; }
+  [data-term-views] :is(.term-base, .term-detail) { display: block; }
+  .term-detail { transform-origin: 59.72% 40.00%;
+  animation: term-snow 8.6s ease-in-out -3.1s infinite; }
+}
+@keyframes term-snow {
+  0% { transform: translate(1%, -5%) rotate(-8deg); opacity: 0; }
+  22% { opacity: .96; }
+  50% { transform: translate(-.7%, .1%) rotate(5deg); }
+  72% { opacity: .88; }
+  100% { transform: translate(1.7%, 6%) rotate(-4deg); opacity: 0; }
+}

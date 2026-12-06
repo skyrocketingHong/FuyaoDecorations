@@ -1,0 +1,633 @@
+{
+  "effects": [
+    {
+      "id": "fireworks",
+      "label": "金柳烟花",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "new-year",
+          "label": "元旦",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "01-01",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        },
+        {
+          "id": "new-years-eve",
+          "label": "除夕",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "lunar",
+            "start": "eve",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        },
+        {
+          "id": "spring-festival",
+          "label": "春节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "lunar",
+            "start": "01-01",
+            "days": 3,
+            "repeat": "yearly"
+          }
+        },
+        {
+          "id": "evening",
+          "label": "晚间（18:00 至 22:00）",
+          "default": false,
+          "schedule": {
+            "mode": "daily",
+            "start": "18:00",
+            "end": "22:00"
+          }
+        }
+      ],
+      "presentation": "fireworks"
+    },
+    {
+      "id": "lantern-court",
+      "label": "朱绢宫灯",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "spring-festival",
+          "label": "春节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "lunar",
+            "start": "01-01",
+            "days": 3,
+            "repeat": "yearly"
+          }
+        },
+        {
+          "id": "lantern-festival",
+          "label": "元宵节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "lunar",
+            "start": "01-15",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "willow-rain",
+      "label": "烟柳归燕",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "qingming",
+          "label": "清明节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "qingming",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbour-shift",
+      "label": "港湾晨班",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "labour-day",
+          "label": "劳动节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "05-01",
+            "days": 2,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dragon-regatta",
+      "label": "碧水竞渡",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "dragon-boat",
+          "label": "端午节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "lunar",
+            "start": "05-05",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "osmanthus-moon",
+      "label": "桂影玉兔",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "mid-autumn",
+          "label": "中秋节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "lunar",
+            "start": "08-15",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "magpie-bridge",
+      "label": "双鹊渡河",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "qixi",
+          "label": "七夕节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "lunar",
+            "start": "07-07",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "chrysanthemum-ridge",
+      "label": "菊染秋山",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "double-ninth",
+          "label": "重阳节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "lunar",
+            "start": "09-09",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vermilion-tower",
+      "label": "丹阙晴云",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "national-day",
+          "label": "国庆节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "10-01",
+            "days": 3,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "winter-village",
+      "label": "雪夜松舍",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "christmas",
+          "label": "圣诞节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "12-25",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        },
+        {
+          "id": "winter",
+          "label": "冬季",
+          "default": false,
+          "schedule": {
+            "mode": "period",
+            "period": "winter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "memorial-day",
+      "label": "公祭日全屏黑白",
+      "presentation": "grayscale",
+      "presets": [
+        {
+          "id": "national-memorial",
+          "label": "国家公祭日",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "12-13",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "santa-flight",
+      "label": "圣诞老人飞越",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "christmas",
+          "label": "圣诞节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "12-25",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-lichun",
+      "label": "立春",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "lichun",
+          "label": "立春",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "lichun"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-yushui",
+      "label": "雨水",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "yushui",
+          "label": "雨水",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "yushui"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-jingzhe",
+      "label": "惊蛰",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "jingzhe",
+          "label": "惊蛰",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "jingzhe"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-chunfen",
+      "label": "春分",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "chunfen",
+          "label": "春分",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "chunfen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-qingming",
+      "label": "清明",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "qingming",
+          "label": "清明",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "qingming"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-guyu",
+      "label": "谷雨",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "guyu",
+          "label": "谷雨",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "guyu"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-lixia",
+      "label": "立夏",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "lixia",
+          "label": "立夏",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "lixia"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-xiaoman",
+      "label": "小满",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "xiaoman",
+          "label": "小满",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "xiaoman"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-mangzhong",
+      "label": "芒种",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "mangzhong",
+          "label": "芒种",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "mangzhong"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-xiazhi",
+      "label": "夏至",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "xiazhi",
+          "label": "夏至",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "xiazhi"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-xiaoshu",
+      "label": "小暑",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "xiaoshu",
+          "label": "小暑",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "xiaoshu"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-dashu",
+      "label": "大暑",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "dashu",
+          "label": "大暑",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "dashu"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-liqiu",
+      "label": "立秋",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "liqiu",
+          "label": "立秋",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "liqiu"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-chushu",
+      "label": "处暑",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "chushu",
+          "label": "处暑",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "chushu"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-bailu",
+      "label": "白露",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "bailu",
+          "label": "白露",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "bailu"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-qiufen",
+      "label": "秋分",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "qiufen",
+          "label": "秋分",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "qiufen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-hanlu",
+      "label": "寒露",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "hanlu",
+          "label": "寒露",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "hanlu"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-shuangjiang",
+      "label": "霜降",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "shuangjiang",
+          "label": "霜降",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "shuangjiang"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-lidong",
+      "label": "立冬",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "lidong",
+          "label": "立冬",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "lidong"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-xiaoxue",
+      "label": "小雪",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "xiaoxue",
+          "label": "小雪",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "xiaoxue"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-daxue",
+      "label": "大雪",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "daxue",
+          "label": "大雪",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "daxue"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-dongzhi",
+      "label": "冬至",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "dongzhi",
+          "label": "冬至",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "dongzhi"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-xiaohan",
+      "label": "小寒",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "xiaohan",
+          "label": "小寒",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "xiaohan"
+          }
+        }
+      ]
+    },
+    {
+      "id": "solar-dahan",
+      "label": "大寒",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "dahan",
+          "label": "大寒",
+          "schedule": {
+            "mode": "solar-term",
+            "term": "dahan"
+          }
+        }
+      ]
+    }
+  ]
+}

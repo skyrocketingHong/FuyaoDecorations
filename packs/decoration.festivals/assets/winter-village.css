@@ -1,0 +1,30 @@
+.decoration-illustration,
+.decoration-detail {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: clamp(145px, 19vw, 271px);
+  height: auto;
+}
+
+/* Smoke rises from the cottage chimney. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.decoration-detail) { --detail-window: 53.95% 12.2%, 62.2% 12.2%, 62.2% 34.76%, 53.95% 34.76%, 53.95% 12.2%; }
+  body:has(.decoration-detail) .decoration-illustration {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
+  }
+  .decoration-detail {
+    display: block;
+    clip-path: polygon(var(--detail-window));
+    transform-origin: 58.76% 33.54%;
+    animation: chimney-plume 6.8s ease-in-out infinite;
+  }
+  @keyframes chimney-plume {
+    0% { transform: translate(0, .3%) scale(.72, .42); opacity: 0; }
+    17% { transform: translate(.05%, 0) scale(.82, .61); opacity: 0.83; }
+    38% { transform: translate(.25%, -.6%) scale(.97, .89); opacity: 0.93; }
+    62% { transform: translate(1%, -2.3%) scale(1.11, 1.07); opacity: 0.72; }
+    84% { transform: translate(1.85%, -4.7%) scale(1.22, 1.19); opacity: 0.19; }
+    98%, 100% { transform: translate(2.1%, -5.5%) scale(1.24, 1.22); opacity: 0; }
+  }
+}
