@@ -9,17 +9,22 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .decoration-illustration { animation: sleigh-crossing 39s ease-in-out -3.8s infinite, sleigh-arc 39s ease-in-out -3.8s infinite; }
+  .decoration-illustration {
+    --sleigh-cycle: 20s;
+    animation:
+      sleigh-crossing var(--sleigh-cycle) ease-in-out infinite,
+      sleigh-arc var(--sleigh-cycle) ease-in-out infinite;
+  }
 }
+
 @keyframes sleigh-crossing {
-  0%, 3% { translate: -108% 0; }
-  37%, 100% { translate: calc(100vw + 1rem) 0; }
+  0% { translate: -108% 0; }
+  64%, 100% { translate: calc(100vw + 1rem) 0; }
 }
 
 @keyframes sleigh-arc {
-  0%, 3% { opacity: 0; transform: translateY(18px) rotate(-7deg); }
-  10% { opacity: 1; }
-  23% { transform: translateY(-24px) rotate(-1deg); }
-  33% { opacity: 1; }
-  37%, 100% { opacity: 0; transform: translateY(0) rotate(4deg); }
+  0% { opacity: 0; transform: translateY(16px) rotate(-6deg); }
+  14%, 54% { opacity: 1; }
+  34% { transform: translateY(-23px) rotate(-1deg); }
+  64%, 100% { opacity: 0; transform: translateY(4px) rotate(4deg); }
 }

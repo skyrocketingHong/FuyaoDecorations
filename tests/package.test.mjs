@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { parse } from "postcss";
 import { decorationPacks } from "../dist/catalog.js";
 
 test("standalone npm tarball includes the full signed-pack source layout and calendar exports", () => {
@@ -18,5 +20,28 @@ test("standalone npm tarball includes the full signed-pack source layout and cal
   }
   for (const file of ["calendar-widget.js", "calendar-widget.d.ts", "calendar-widget.css", "style.css"]) {
     assert.ok(files.has("dist/" + file));
+  }
+});
+
+test("Santa's sleigh repeats its flyover in the pack and app styles", () => {
+  for (const [path, selector] of [
+    ["../packs/decoration.festivals/assets/santa-flight.css", ".decoration-illustration"],
+    ["../dist/style.css", '.fuyao-decoration[data-fuyao-effect="santa-flight"] .decoration-illustration'],
+  ]) {
+    const css = parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+    const canAnimate = css.nodes.find(node => node.type === "atrule" &&
+      node.name === "media" && node.params === "(prefers-reduced-motion: no-preference)" &&
+      node.nodes.some(rule => rule.selector === selector && rule.nodes.some(decl => decl.prop === "animation")));
+    assert.ok(canAnimate, path);
+    const effect = canAnimate.nodes.find(rule => rule.selector === selector && rule.nodes.some(decl => decl.prop === "animation"));
+    const cycle = effect.nodes.find(decl => decl.prop === "--sleigh-cycle");
+    assert.ok(cycle && Number.parseFloat(cycle.value) <= 24, path);
+    const tracks = effect.nodes.find(decl => decl.prop === "animation").value.split(",");
+    assert.equal(tracks.length, 2);
+    assert.ok(tracks.every(track => track.includes("var(--sleigh-cycle)") && /\binfinite\b/.test(track)), path);
+    const arc = css.nodes.find(node => node.type === "atrule" && node.name === "keyframes" && node.params === "sleigh-arc");
+    const opacityAt = percentage => arc.nodes.find(rule => rule.selectors.includes(percentage))?.nodes.find(decl => decl.prop === "opacity")?.value;
+    assert.equal(opacityAt("0%"), "0");
+    assert.equal(opacityAt("100%"), "0");
   }
 });

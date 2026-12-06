@@ -1,5 +1,4 @@
 const radians = Math.PI / 180;
-const bankSegments = 48;
 export const snowbankHeight = 28;
 const interactive = [
   "button", "a", "input", "textarea", "select", "label", "summary", "iframe", "canvas", "video",
@@ -34,10 +33,11 @@ export function makeCrystal() {
   }
   if (plate) arm += "M0 -4.8L1.4 -7.6L0 -10L-1.4 -7.6ZM0 0L.95 -1.65H-.95Z";
   const depth = Math.min(1, (diameter - 7) / 33);
-  const sheen = diameter >= 17 ? {
+  const duration = diameter >= 12 ? random(5.8, 10.8) : 0;
+  const sheen = duration > 0 ? {
     angle: Math.floor(random(0, 6)) * 60,
-    duration: random(7.4, 13.6),
-    delay: -random(0, 13.6),
+    duration,
+    delay: -random(0, duration),
   } : undefined;
   return { arm, diameter, sheen, speed: 24 + depth * 17 + random(0, 10), ink: .63 + .35 * Math.sqrt(depth),
     weight: needle ? .91 : plate ? .68 : .81 };
@@ -56,7 +56,8 @@ function snowbankPath(levels: readonly number[]) {
     const y = snowbankHeight - levels[i], nextY = snowbankHeight - levels[i + 1];
     path += ` Q${(i * step).toFixed(2)} ${y.toFixed(2)} ${((i + .5) * step).toFixed(2)} ${((y + nextY) / 2).toFixed(2)}`;
   }
-  return `${path} T360 ${(snowbankHeight - levels[end]).toFixed(2)} V${snowbankHeight} Z`;
+  const finalY = (snowbankHeight - levels[end]).toFixed(2);
+  return `${path} Q360 ${finalY} 360 ${finalY} V${snowbankHeight} Z`;
 }
 
 export function startSnowfall(
@@ -66,20 +67,23 @@ export function startSnowfall(
   const view = doc.defaultView;
   if (!view) return;
   const particles = Array.from(layer.querySelectorAll<SVGSVGElement>(".platform-snow-crystal"));
+  const bankSegments = Math.max(24, Math.min(144, Math.round(layer.clientWidth / 14) + 1));
   const levels = Array<number>(bankSegments).fill(0);
   ridge.setAttribute("d", snowbankPath(levels));
   const phase = random(0, Math.PI * 2);
   const capacities = levels.map((_, i) => {
-    const location = i / (bankSegments - 1) * Math.PI * 2;
-    return 19 + 4 * Math.sin(location + phase) + 3 * Math.cos(location * 3 - phase);
+    const location = i / (bankSegments - 1);
+    const edge = Math.max(0, 1 - Math.min(location, 1 - location) / .08);
+    return 3.6 + .7 * Math.sin(location * 13 * Math.PI + phase) + random(-.55, .55) + 3.8 * edge ** 2;
   });
   let paused = false;
   const bankIndex = (x: number) =>
     Math.max(0, Math.min(bankSegments - 1, Math.round(x / Math.max(1, layer.clientWidth) * (bankSegments - 1))));
   const deposit = (index: number, diameter: number) => {
+    const depth = .38 + diameter / 82;
     for (let i = Math.max(0, index - 2); i <= Math.min(levels.length - 1, index + 2); i++) {
       const weight = [1, .52, .15][Math.abs(i - index)];
-      levels[i] += (.5 + diameter / 32) * weight * (1 - levels[i] / capacities[i]);
+      levels[i] += depth * weight * (1 - levels[i] / capacities[i]);
     }
     ridge.setAttribute("d", snowbankPath(levels));
   };
@@ -182,7 +186,7 @@ export function startSnowfall(
       });
     });
   };
-  particles.forEach((_, index) => fall(index, random(0, Math.max(0, layer.clientWidth - crystals[index].diameter)), random(-crystals[index].diameter, layer.clientHeight * .88)));
+  particles.forEach((_, index) => fall(index, random(0, Math.max(0, layer.clientWidth - crystals[index].diameter)), random(-crystals[index].diameter, layer.clientHeight * .94)));
 
   const release = () => {
     if (!drag) return;
@@ -270,34 +274,37 @@ export function mountSnowfall(host: HTMLElement) {
   const crystals = makeSnowfield(doc.defaultView?.innerWidth ?? host.clientWidth);
   for (const { arm, diameter, ink, weight, sheen } of crystals) {
     const crystal = svg("svg", { class: "platform-snow-crystal", viewBox: "-12 -12 24 24", width: diameter, height: diameter });
+    if (diameter >= 17) crystal.dataset.near = "true";
     for (let angle = 0; angle < 360; angle += 60) {
       crystal.append(svg("path", { class: "crystal-arm", d: arm, "stroke-width": weight, opacity: ink, transform: `rotate(${angle})` }));
     }
     if (sheen) {
-      crystal.dataset.near = "true";
-      const rotation = svg("g", { transform: `rotate(${sheen.angle})` });
-      const gleam = svg("g", { class: "snow-gleam" });
+      const gleam = svg("g", { class: "snow-gleam", transform: `rotate(${sheen.angle})` });
       gleam.style.animationDuration = `${sheen.duration}s`;
       gleam.style.animationDelay = `${sheen.delay}s`;
       gleam.append(svg("path", { class: "snow-facet", d: arm, pathLength: 1 }),
-        svg("path", { class: "snow-glint", d: "M0 -11.4Q.18 -9.05 1.7 -8.8Q.18 -8.57 0 -6.65Q-.18 -8.57 -1.7 -8.8Q-.18 -9.05 0 -11.4Z" }));
-      rotation.append(gleam);
-      crystal.append(rotation);
+        svg("path", { class: "snow-glint", d: "M0 -11.4Q.18 -9.05 1.7 -8.8Q.18 -8.57 0 -6.65Q-.18 -8.57 -1.7 -8.8Q-.18 -9.05 0 -11.4Z" }),
+        svg("circle", { class: "snow-glint", cx: 4.3, cy: 2.5, r: .56, opacity: .70 }));
+      crystal.append(gleam);
     }
     field.append(crystal);
   }
   const id = `fuyao-snowbank-${++snowfieldNumber}`;
   const bank = svg("svg", { class: "platform-snowbank", viewBox: `0 0 360 ${snowbankHeight}`, preserveAspectRatio: "none" });
   const defs = svg("defs", {});
-  const ridge = svg("path", { class: "platform-snowbank-ridge", id, "vector-effect": "non-scaling-stroke" });
-  const ice = svg("linearGradient", { id: `${id}-ice`, x1: "0%", y1: "0%", x2: "0%", y2: "100%" });
+  const ridge = svg("path", { class: "platform-snowbank-ridge", id });
+  const ice = svg("linearGradient", { id: `${id}-ice`, gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: snowbankHeight - 9, y2: snowbankHeight });
   ice.append(svg("stop", { class: "snowbank-crest", offset: "0%" }),
-    svg("stop", { class: "snowbank-powder", offset: "38%" }), svg("stop", { class: "snowbank-shade", offset: "100%" }));
-  defs.append(ridge, ice);
-  bank.append(defs, svg("use", { class: "snowbank-back", href: `#${id}`, fill: `url(#${id}-ice)` }),
-    svg("use", { class: "snowbank-fold", href: `#${id}`, transform: "translate(-4.5 8.4) scale(1.025 .70)" }),
-    svg("use", { class: "snowbank-front", href: `#${id}`, transform: "translate(-7.2 15.4) scale(1.04 .45)" }));
-  field.append(bank);
+    svg("stop", { class: "snowbank-powder", offset: "68%" }), svg("stop", { class: "snowbank-shade", offset: "100%" }));
+  const grain = svg("pattern", { id: `${id}-grain`, patternUnits: "userSpaceOnUse", width: 11, height: 4 });
+  grain.append(svg("ellipse", { class: "snowbank-grain", cx: 1.1, cy: .5, rx: .18, ry: .32 }),
+    svg("ellipse", { class: "snowbank-grain", cx: 4.7, cy: 2.1, rx: .25, ry: .4 }),
+    svg("ellipse", { class: "snowbank-grain", cx: 8.4, cy: 1.3, rx: .12, ry: .23 }),
+    svg("ellipse", { class: "snowbank-grain", cx: 10.2, cy: 3.5, rx: .20, ry: .28 }));
+  defs.append(ridge, ice, grain);
+  bank.append(defs, svg("use", { class: "snowbank-surface", href: `#${id}`, fill: `url(#${id}-ice)` }),
+    svg("use", { href: `#${id}`, fill: `url(#${id}-grain)` }));
+  field.prepend(bank);
   host.append(field);
   const motion = startSnowfall(field, ridge, crystals);
   return {

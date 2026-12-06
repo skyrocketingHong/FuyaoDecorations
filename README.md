@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>Seasonal decoration layers, festival artwork and a monthly schedule calendar for browser applications.</p>
-  <img alt="npm package version 27.0.0" src="https://img.shields.io/badge/version-27.0.0-blue">
+  <img alt="npm package version 27.0.1" src="https://img.shields.io/badge/version-27.0.1-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -16,7 +16,7 @@ npm ci
 npm test
 npm pack
 # Run in the consuming application after copying the package.
-npm install --save-exact ./vendor/fuyao-decorations-27.0.0.tgz
+npm install --save-exact ./vendor/fuyao-decorations-27.0.1.tgz
 ```
 
 ```ts
@@ -28,12 +28,12 @@ const village = mountDecoration(document.body, "winter-village");
 
 snow.setPaused(true);
 snow.setPaused(false);
-// Destroy both handles when leaving the view.
+// Destroy both handles when the decoration host unmounts.
 village.destroy();
 snow.destroy();
 ```
 
-Layers stack in DOM order. Each handle controls its own layer. Use a dedicated host element per rule to reorder active decorations without recreating them.
+Layers stack in DOM order. Each handle can pause or destroy its own layer. In a single-page application, mount decorations in a persistent shell and keep active instances keyed by effect ID so snowfall, flyovers, and other animations continue across routes. To hide a layer temporarily, call `setPaused(true)` and resume it with `setPaused(false)`.
 
 ## Schedules and month calendar
 

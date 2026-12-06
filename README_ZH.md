@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>适用于浏览器应用的四季动效、节庆插画和装饰排班月历。</p>
-  <img alt="npm 版本 27.0.0" src="https://img.shields.io/badge/version-27.0.0-blue">
+  <img alt="npm 版本 27.0.1" src="https://img.shields.io/badge/version-27.0.1-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -16,7 +16,7 @@ npm ci
 npm test
 npm pack
 # 将包复制到使用方后，在使用方目录运行
-npm install --save-exact ./vendor/fuyao-decorations-27.0.0.tgz
+npm install --save-exact ./vendor/fuyao-decorations-27.0.1.tgz
 ```
 
 ```ts
@@ -28,12 +28,12 @@ const village = mountDecoration(document.body, "winter-village");
 
 snow.setPaused(true);
 snow.setPaused(false);
-// 离开页面时销毁两个实例。
+// 装饰宿主卸载时销毁两个实例。
 village.destroy();
 snow.destroy();
 ```
 
-多层装饰按 DOM 顺序叠放，每个实例可以单独暂停和销毁。设置页可以为每个效果保留固定的承载节点，调整其顺序时无需重新创建动画实例。
+多层装饰按 DOM 顺序叠放，每个实例可以单独暂停和销毁。单页应用应在固定外壳挂载装饰，并按效果 ID 保留仍生效的实例，让雪花、飞行和其他动效跨路由延续。需要暂时隐藏时，调用 `setPaused(true)` 保留动画状态，再用 `setPaused(false)` 恢复。
 
 ## 排班与月历
 

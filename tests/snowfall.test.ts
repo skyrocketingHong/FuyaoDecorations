@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { JSDOM } from "jsdom";
 import { makeCrystal, makeSnowfield, snowbankHeight, startSnowfall } from "../src/snow.ts";
 
 void test("按视口控制雪花密度，三种六向枝形可以独立匹配大小", t => {
@@ -14,10 +15,44 @@ void test("按视口控制雪花密度，三种六向枝形可以独立匹配大
   const large = makeCrystal();
   assert.equal(fine.diameter, 7);
   assert.equal(fine.sheen, undefined);
-  assert.ok(large.sheen && large.sheen.duration > 7 && large.sheen.delay < 0);
+  assert.ok(medium.sheen && medium.sheen.delay < 0 && medium.sheen.delay > -medium.sheen.duration);
+  assert.ok(large.sheen && large.sheen.duration > 7);
   assert.ok(fine.diameter < medium.diameter && medium.diameter < large.diameter);
   assert.ok(large.diameter > 39 && large.diameter < 40);
   assert.equal(new Set([fine.arm, medium.arm, large.arm]).size, 3);
+});
+
+void test("反复落雪仍维持薄雪沿，边角比中段略厚", t => {
+  t.mock.method(Math, "random", () => 0.5);
+  const { window } = new JSDOM("", { pretendToBeVisual: true });
+  const doc = window.document;
+  const field = doc.createElement("div");
+  Object.defineProperties(field, { clientWidth: { value: 560 }, clientHeight: { value: 400 } });
+  const ridge = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+  const flakes = [0, 1].map(() => {
+    const flake = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+    flake.setAttribute("class", "platform-snow-crystal");
+    field.append(flake);
+    return flake;
+  });
+  const motion = startSnowfall(field, ridge, flakes.map(makeCrystal))!;
+  try {
+    flakes[0].style.left = "-5%";
+    flakes[1].style.left = "46%";
+    for (let i = 0; i < 160; i++) {
+      for (const flake of flakes) flake.dispatchEvent(new window.Event("animationiteration", { bubbles: true }));
+    }
+    const path = ridge.getAttribute("d")!;
+    const points = Array.from(path.matchAll(/Q([\d.]+) ([\d.]+)/g), ([, x, y]) => [Number(x), Number(y)]);
+    const middle = Math.max(...points.filter(([x]) => x > 150 && x < 210).map(([, y]) => snowbankHeight - y));
+    const edge = snowbankHeight - points[0][1];
+    assert.ok(middle > 2 && middle < 5);
+    assert.ok(edge > middle && edge < 9);
+    assert.ok(points.every(([x, y]) => x < 30 || (x > 150 && x < 210) || y === snowbankHeight));
+  } finally {
+    motion.stop();
+    window.close();
+  }
 });
 
 class Events {

@@ -28,21 +28,20 @@
 .snow-gleam { opacity: 0; }
 .snow-facet {
   stroke: var(--ice-flash);
-  stroke-width: .96;
-  stroke-dasharray: .18 .05 .13 .64;
+  stroke-width: .88;
+  stroke-dasharray: .13 .08 .08 .71;
   fill: none;
 }
 .snow-glint { fill: var(--ice-flash); fill-opacity: 1; stroke: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .snow-gleam { animation: snow-facet-light 10s ease-in-out infinite; }
+  .snow-gleam { animation: snow-facet-light 8s ease-in-out infinite; }
   .platform-snowfield[data-snow-paused] .snow-gleam { animation-play-state: paused; }
 }
 @keyframes snow-facet-light {
-  0%, 26%, 52%, 100% { opacity: 0; }
-  34% { opacity: .36; }
-  39% { opacity: .93; }
-  44% { opacity: .4; }
+  0%, 17%, 35%, 61%, 76%, 100% { opacity: 0; }
+  25% { opacity: .96; }
+  68% { opacity: .55; }
 }
 
 .platform-snowbank {
@@ -50,36 +49,27 @@
   inset: auto 0 0;
   width: 100%;
   height: 28px;
-  --snow-crest: #f7fcff;
-  --snow-powder: #e5f0f5;
-  --snow-shade: #aac6d6;
+  --snow-crest: #fcfeff;
+  --snow-powder: #eff7fb;
+  --snow-shade: #b4cddc;
 }
 
 .platform-snowbank .snowbank-crest { stop-color: var(--snow-crest); }
 .platform-snowbank .snowbank-powder { stop-color: var(--snow-powder); }
 .platform-snowbank .snowbank-shade { stop-color: var(--snow-shade); }
-.platform-snowbank .snowbank-back {
-  stroke: var(--snow-crest);
-  stroke-width: .85;
-  filter: drop-shadow(0 -.6px .7px #a3c4d483);
+.platform-snowbank .snowbank-surface {
+  filter: drop-shadow(0 -.7px .35px #f5fbffd1);
 }
-.platform-snowbank .snowbank-fold {
-  fill: var(--snow-shade);
-  opacity: .31;
-  stroke: none;
-}
-.platform-snowbank .snowbank-front {
-  fill: var(--snow-powder);
-  stroke: var(--snow-crest);
-  stroke-width: .55;
-}
+.platform-snowbank .snowbank-grain { fill: var(--snow-crest); opacity: .58; }
 
 @media (prefers-reduced-motion: no-preference) {
   .platform-snowbank-ridge { transition: d 440ms ease-out; }
 }
 
-.platform-snowfield[data-snow-fallback] .platform-snow-crystal {
-  animation: crystal-fallback-fall linear infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .platform-snowfield[data-snow-fallback] .platform-snow-crystal {
+    animation: crystal-fallback-fall linear infinite;
+  }
 }
 
 @keyframes crystal-fallback-fall {
