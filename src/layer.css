@@ -9,12 +9,49 @@
 }
 .fuyao-decoration:is([data-fuyao-effect="snowfall"], [data-fuyao-effect^="solar-"]) { opacity: .58; }
 .fuyao-decoration[hidden] { display: none; }
-.fuyao-decoration[data-paused] { visibility: hidden; }
+.fuyao-decoration[data-paused] { visibility: hidden; opacity: 0; }
 .fuyao-decoration[data-paused] *, html[data-motion-paused="true"] .fuyao-decoration * { animation-play-state: paused !important; }
 .fuyao-decoration[data-reduced] * { animation: none !important; }
-.fuyao-decoration .decoration-fireworks {
+.fuyao-decoration > .fuyao-corner-scene {
   position: absolute;
-  inset: .8rem 0 0 auto;
+  width: 100%;
+  height: 50%;
+  overflow: clip;
+  /* A transformed containing block keeps fixed artwork and its animated details together. */
+  transform: translateX(0);
+}
+.fuyao-decoration[data-decoration-shared-row] > .fuyao-corner-scene { width: 50%; }
+.fuyao-decoration[data-decoration-corner^="top-"] > .fuyao-corner-scene { top: 0; }
+.fuyao-decoration[data-decoration-corner^="bottom-"] > .fuyao-corner-scene { bottom: 0; }
+.fuyao-decoration[data-decoration-corner$="-left"] > .fuyao-corner-scene { left: 0; }
+.fuyao-decoration[data-decoration-corner$="-right"] > .fuyao-corner-scene { right: 0; }
+.fuyao-decoration[data-decoration-mirrored] > .fuyao-corner-scene { transform: scaleX(-1); }
+.fuyao-decoration > .fuyao-corner-scene :is(img, canvas) {
+  --fuyao-corner-block-inset: min(33%, var(--fuyao-artwork-block-inset, 0px));
+  max-width: calc(100% - var(--fuyao-artwork-side-inset, 0px));
+  max-height: calc(100% - var(--fuyao-corner-block-inset));
+  object-fit: contain;
+}
+.fuyao-decoration[data-decoration-corner^="top-"] > .fuyao-corner-scene :is(img, canvas) {
+  top: var(--fuyao-corner-block-inset);
+  bottom: auto;
+}
+.fuyao-decoration[data-decoration-corner^="bottom-"] > .fuyao-corner-scene :is(img, canvas) {
+  top: auto;
+  bottom: var(--fuyao-corner-block-inset);
+}
+.fuyao-decoration[data-decoration-corner$="-left"][data-decoration-side-changed] :is(img, canvas) {
+  left: var(--fuyao-artwork-side-inset, 0px);
+  right: auto;
+}
+.fuyao-decoration[data-decoration-corner$="-right"][data-decoration-side-changed] :is(img, canvas) {
+  left: auto;
+  right: var(--fuyao-artwork-side-inset, 0px);
+}
+.fuyao-decoration .decoration-fireworks {
+  --fuyao-artwork-block-inset: .8rem;
+  position: absolute;
+  inset: var(--fuyao-artwork-block-inset) 0 auto auto;
   width: clamp(228px, 31vw, 440px);
   height: clamp(150px, 29vh, 315px);
   visibility: hidden;

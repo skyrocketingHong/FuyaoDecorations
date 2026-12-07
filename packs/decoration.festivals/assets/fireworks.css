@@ -1,7 +1,9 @@
 .decoration-illustration {
+  --fuyao-artwork-block-inset: 4.2rem;
+  --fuyao-artwork-side-inset: 1.5%;
   position: fixed;
-  top: 4.2rem;
-  right: 1.5%;
+  top: var(--fuyao-artwork-block-inset);
+  right: var(--fuyao-artwork-side-inset);
   width: clamp(142px, 22vw, 306px);
   height: auto;
 }

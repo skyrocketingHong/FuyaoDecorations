@@ -3,6 +3,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { mountDecoration, supportsReducedMotion } from "../dist/index.js";
 import { decorationPacks } from "../dist/catalog.js";
+import { allocateDecorationCorners, preferredDecorationCorner, shouldMirrorDecoration } from "../dist/placement.js";
 
 test("catalog preserves provider order and all built-in preset counts", () => {
   const effects = decorationPacks.flatMap(pack => pack.effects);
@@ -46,4 +47,103 @@ test("reduced motion keeps the pond and memorial while suppressing falling effec
   snow.destroy();
   pond.destroy();
   dom.window.close();
+});
+
+test("corner artwork fills four corners, keeps instances and assigns a freed corner to the waiting artwork", () => {
+  const dom = new JSDOM("<main></main><aside></aside>", { pretendToBeVisual: true });
+  const doc = dom.window.document;
+  const effects = ["solar-lichun", "dragon-regatta", "winter-village", "harbour-shift", "solar-lidong"];
+  const handles = effects.map((effect, index) => mountDecoration(doc.querySelector(index ? "aside" : "main"), effect));
+  const layers = effects.map(effect => doc.querySelector(`[data-fuyao-effect="${effect}"]`));
+  const artwork = layers.map(layer => layer.querySelector(".decoration-illustration"));
+  const corners = () => layers.map(layer => layer.dataset.decorationCorner);
+  try {
+    assert.deepEqual(corners(), ["bottom-right", "bottom-left", "top-right", "top-left", undefined]);
+    assert.deepEqual(layers.map(layer => layer.hasAttribute("data-decoration-mirrored")), [false, true, false, true, false]);
+    assert.ok(layers.slice(0, 4).every(layer => layer.hasAttribute("data-decoration-shared-row")));
+    assert.equal(layers[4].hasAttribute("data-paused"), true);
+
+    handles[0].setPaused(true);
+    handles[4].setPaused(false);
+    assert.deepEqual(corners(), ["bottom-right", "bottom-left", "top-right", "top-left", undefined]);
+    assert.equal(layers[4].hasAttribute("data-paused"), true);
+
+    handles[0].destroy();
+    assert.deepEqual(corners().slice(1), ["bottom-left", "top-right", "top-left", "bottom-right"]);
+    assert.equal(layers[4].hasAttribute("data-paused"), false);
+    assert.deepEqual(layers.slice(1).map(layer => layer.querySelector(".decoration-illustration")), artwork.slice(1));
+
+    handles[1].destroy();
+    assert.equal(layers[4].hasAttribute("data-decoration-shared-row"), false);
+    assert.equal(layers[4].dataset.decorationCorner, "bottom-right");
+  } finally {
+    for (const handle of handles) handle.destroy();
+    dom.window.close();
+  }
+});
+
+test("custom artwork retains its original orientation when relocated to the opposite side", () => {
+  const dom = new JSDOM("<main></main>", { pretendToBeVisual: true });
+  const host = dom.window.document.querySelector("main");
+  const initial = mountDecoration(host, "dragon-regatta");
+  const custom = mountDecoration(host, "winter-village", { assetUrl: "https://example.test/artwork.svg" });
+  try {
+    const layer = host.querySelector('[data-fuyao-effect="winter-village"]');
+    assert.equal(layer.dataset.decorationCorner, "bottom-left");
+    assert.equal(layer.hasAttribute("data-decoration-side-changed"), true);
+    assert.equal(layer.hasAttribute("data-decoration-mirrored"), false);
+    assert.equal(layer.querySelector(".decoration-illustration").getAttribute("src"), "https://example.test/artwork.svg");
+  } finally {
+    custom.destroy();
+    initial.destroy();
+    dom.window.close();
+  }
+});
+
+test("motion restrictions keep corner artwork positions stable and hidden flight takes no corner", () => {
+  const dom = new JSDOM("<main></main>", { pretendToBeVisual: true });
+  const { window } = dom;
+  const host = window.document.querySelector("main");
+  const forced = Object.assign(new window.EventTarget(), { matches: false });
+  const reduced = Object.assign(new window.EventTarget(), { matches: true });
+  window.matchMedia = query => query.includes("forced-colors") ? forced : reduced;
+  const handles = ["santa-flight", "solar-lichun", "dragon-regatta"].map(effect => mountDecoration(host, effect));
+  const [flight, spring, dragon] = host.children;
+  try {
+    assert.equal(flight.hidden, true);
+    assert.equal(flight.dataset.decorationCorner, undefined);
+    assert.equal(spring.hidden, false);
+    assert.equal(dragon.hidden, false);
+    assert.equal(spring.dataset.decorationCorner, "bottom-right");
+    assert.equal(dragon.dataset.decorationCorner, "bottom-left");
+
+    forced.matches = true;
+    forced.dispatchEvent(new window.Event("change"));
+    assert.ok([...host.children].every(layer => layer.hidden));
+
+    forced.matches = false;
+    forced.dispatchEvent(new window.Event("change"));
+    assert.equal(flight.hidden, true);
+    assert.equal(spring.hidden, false);
+    assert.equal(dragon.hidden, false);
+    assert.equal(spring.dataset.decorationCorner, "bottom-right");
+    assert.equal(dragon.dataset.decorationCorner, "bottom-left");
+  } finally {
+    for (const handle of handles) handle.destroy();
+    window.close();
+  }
+});
+
+test("the shared allocator preserves still-valid assignments and respects host corner choices", () => {
+  assert.equal(preferredDecorationCorner("lantern-court"), "top-left");
+  assert.equal(preferredDecorationCorner("snowfall"), undefined);
+  assert.equal(shouldMirrorDecoration("solar-lidong"), true);
+  assert.equal(shouldMirrorDecoration("solar-unknown"), false);
+  const previous = new Map([["original", "bottom-left"], ["removed", "top-right"]]);
+  const result = allocateDecorationCorners([
+    { key: "new", preferred: "bottom-left" },
+    { key: "original", preferred: "bottom-right" },
+    { key: "restricted", preferred: "top-left", corners: ["top-right"] },
+  ], previous);
+  assert.deepEqual(result, new Map([["original", "bottom-left"], ["new", "bottom-right"], ["restricted", "top-right"]]));
 });

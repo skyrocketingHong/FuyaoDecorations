@@ -1,6 +1,7 @@
 import { hasDecoration, supportsReducedMotion } from "./catalog.js";
 import { artworkURL } from "./pack-data.js";
 import { startFireworks } from "./fireworks.js";
+import { allocateDecorationCorners, isOppositeDecorationSide, preferredDecorationCorner, shouldMirrorDecoration, type DecorationCorner } from "./placement.js";
 import { createSeasonalScene, isSeasonalEffect } from "./seasonal.js";
 import { mountSnowfall } from "./snow.js";
 
@@ -17,6 +18,42 @@ export interface MountOptions {
   reducedMotion?: boolean;
   /** An alternate trusted URL for this effect's illustration. */
   assetUrl?: string;
+}
+
+interface CornerLayer {
+  preferred: DecorationCorner;
+  place(corner: DecorationCorner | undefined, sharedRow: boolean): void;
+}
+
+const documentLayouts = new WeakMap<Document, {
+  layers: Set<CornerLayer>;
+  corners: Map<CornerLayer, DecorationCorner>;
+}>();
+
+function registerCornerLayer(doc: Document, layer: CornerLayer) {
+  const layout = documentLayouts.get(doc) ?? { layers: new Set<CornerLayer>(), corners: new Map<CornerLayer, DecorationCorner>() };
+  documentLayouts.set(doc, layout);
+
+  function placeLayers() {
+    const items = Array.from(layout.layers, key => ({ key, preferred: key.preferred }));
+    layout.corners = allocateDecorationCorners(items, layout.corners);
+    const occupied = new Set(layout.corners.values());
+    const sharedTop = occupied.has("top-left") && occupied.has("top-right");
+    const sharedBottom = occupied.has("bottom-left") && occupied.has("bottom-right");
+    for (const { key } of items) {
+      const corner = layout.corners.get(key);
+      const sharedRow = corner !== undefined && (corner.startsWith("top") ? sharedTop : sharedBottom);
+      key.place(corner, sharedRow);
+    }
+  }
+
+  layout.layers.add(layer);
+  placeLayers();
+  return () => {
+    if (!layout.layers.delete(layer)) return;
+    placeLayers();
+    if (layout.layers.size === 0) documentLayouts.delete(doc);
+  };
 }
 
 function illustration(doc: Document, id: string, src: string) {
@@ -48,7 +85,7 @@ function illustration(doc: Document, id: string, src: string) {
   return scene;
 }
 
-/** Append one non-interactive layer. Successive mounts in the same host follow document order. */
+/** Append one non-interactive layer. Corner scenes share the document's available corners. */
 export function mountDecoration(host: HTMLElement, id: string, options: MountOptions = {}): DecorationHandle {
   if (!hasDecoration(id)) throw new RangeError(`Unknown decoration: ${id}`);
   const doc = host.ownerDocument;
@@ -61,11 +98,18 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
   layer.setAttribute("aria-hidden", "true");
   layer.inert = true;
   host.append(layer);
+  const preferred = preferredDecorationCorner(id);
+  const scene = preferred ? doc.createElement("div") : layer;
+  if (preferred) {
+    scene.className = "fuyao-corner-scene";
+    layer.append(scene);
+  }
   let paused = options.paused ?? false;
+  let waitingForCorner = preferred !== undefined;
   let motion: DecorationHandle | undefined;
 
   function display() {
-    const hidden = paused || doc.hidden;
+    const hidden = paused || doc.hidden || waitingForCorner;
     layer.toggleAttribute("data-paused", hidden);
     motion?.setPaused(hidden);
   }
@@ -73,7 +117,7 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
   function render() {
     motion?.destroy();
     motion = undefined;
-    layer.replaceChildren();
+    scene.replaceChildren();
     const reduced = options.reducedMotion ?? media?.matches ?? false;
     layer.toggleAttribute("data-reduced", reduced);
     layer.hidden = !!forced?.matches || (reduced && !supportsReducedMotion(id));
@@ -84,16 +128,31 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
       if (id === "fireworks" && !reduced) {
         const canvas = doc.createElement("canvas");
         canvas.className = "decoration-fireworks";
-        layer.append(canvas);
+        scene.append(canvas);
         const fireworks = startFireworks(canvas);
         if (fireworks) motion = { setPaused: fireworks.pause, destroy: fireworks.stop };
       }
       const url = options.assetUrl ?? artworkURL(id);
-      if (url) layer.append(illustration(doc, id, url));
+      if (url) scene.append(illustration(doc, id, url));
     }
     display();
   }
 
+  const releaseCorner = preferred && registerCornerLayer(doc, {
+    preferred,
+    place(corner, sharedRow) {
+      waitingForCorner = corner === undefined;
+      if (corner) {
+        const oppositeSide = isOppositeDecorationSide(preferred, corner);
+        const mirrored = oppositeSide && !options.assetUrl && shouldMirrorDecoration(id);
+        layer.dataset.decorationCorner = corner;
+        layer.toggleAttribute("data-decoration-shared-row", sharedRow);
+        layer.toggleAttribute("data-decoration-mirrored", mirrored);
+        layer.toggleAttribute("data-decoration-side-changed", oppositeSide && !mirrored);
+      }
+      display();
+    },
+  });
   render();
   if (options.reducedMotion === undefined) media?.addEventListener("change", render);
   forced?.addEventListener("change", render);
@@ -107,6 +166,7 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
       motion?.destroy();
       motion = undefined;
       layer.remove();
+      releaseCorner?.();
     },
   };
 }
