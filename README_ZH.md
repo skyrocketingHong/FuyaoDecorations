@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>适用于浏览器应用的四季动效、节庆插画和装饰排班月历。</p>
-  <img alt="npm 版本 27.0.3" src="https://img.shields.io/badge/version-27.0.3-blue">
+  <img alt="npm 版本 27.1.0" src="https://img.shields.io/badge/version-27.1.0-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -16,7 +16,7 @@ npm ci
 npm test
 npm pack
 # 将包复制到使用方后，在使用方目录运行
-npm install --save-exact ./vendor/fuyao-decorations-27.0.3.tgz
+npm install --save-exact ./vendor/fuyao-decorations-27.1.0.tgz
 ```
 
 ```ts
@@ -41,9 +41,9 @@ snow.destroy();
 
 ```sh
 # 以受信发布目录的运维账号执行。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.0.3
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.0
 # 回滚时指定 versions/ 下已安装的完整历史版本。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.0.3
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.0
 ```
 
 发布工具校验文件摘要并原子替换 `current.json`。重新激活已安装的同版本时，文件内容必须一致。指针使用 `Cache-Control: no-store`，版本化文件可长期缓存。宿主为每份页面文档读取一次指针，加载 `versions/<版本>/index.js` 和 `versions/<版本>/style.css` 后启用该版本。保留历史版本以供已打开的页面和回滚使用。FuyaoManager 加载失败时使用随站内置包。发布目录由运维管理，独立于网站构建目录和用户上传目录。
@@ -75,8 +75,7 @@ const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#c
 | 路径 | 内容 |
 |---|---|
 | `src/` | ESM TypeScript 动效、排班匹配和月历 |
-| `packs/decoration.festivals/` | 节日插画、节气生成器及预设 |
-| `packs/decoration.snow/` | 四季素材及预设 |
+| `packs/decoration.seasonal/` | 四季节景统一素材包，包含四季动效、节庆及节气插画、生成器和预设 |
 | `tools/build-resources.mjs` | 生成资源地址索引和浏览器样式 |
 | `tests/` | 日历、渲染生命周期、叠放以及动效测试 |
 

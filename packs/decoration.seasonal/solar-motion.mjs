@@ -124,7 +124,7 @@ ${frames(motion[0])}\n`;
 export function solarWebCSS() {
   const selectors = Object.entries(motions).map(([term, motion]) =>
     `  [data-effect="solar-${term}"] .term-detail { ${animation(motion)} }`);
-  return `/* Generated from decoration.festivals/solar-motion.mjs. */
+  return `/* Generated from decoration.seasonal/solar-motion.mjs. */
 .solar-term-scene { position: absolute; right: 0; bottom: 0; width: ${width}; }
 .solar-term-scene img { width: 100%; height: auto; display: block; }
 .solar-term-scene img[hidden] { display: none; }

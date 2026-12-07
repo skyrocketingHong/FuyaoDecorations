@@ -628,6 +628,78 @@
           }
         }
       ]
+    },
+    {
+      "id": "snowfall",
+      "label": "飘雪",
+      "presentation": "snow",
+      "presets": [
+        {
+          "id": "christmas",
+          "label": "圣诞节",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "12-25",
+            "days": 1,
+            "repeat": "yearly"
+          }
+        },
+        {
+          "id": "winter",
+          "label": "冬季",
+          "default": false,
+          "schedule": {
+            "mode": "period",
+            "period": "winter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "spring-blossoms",
+      "label": "樱花与桃花",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "spring",
+          "label": "春季",
+          "schedule": {
+            "mode": "period",
+            "period": "spring"
+          }
+        }
+      ]
+    },
+    {
+      "id": "summer-pond",
+      "label": "夏日荷塘",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "summer",
+          "label": "夏季",
+          "schedule": {
+            "mode": "period",
+            "period": "summer"
+          }
+        }
+      ]
+    },
+    {
+      "id": "autumn-leaves",
+      "label": "枫叶与桂花",
+      "illustration": true,
+      "presets": [
+        {
+          "id": "autumn",
+          "label": "秋季",
+          "schedule": {
+            "mode": "period",
+            "period": "autumn"
+          }
+        }
+      ]
     }
   ]
 }

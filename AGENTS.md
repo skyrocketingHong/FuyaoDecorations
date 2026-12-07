@@ -1,6 +1,6 @@
 # FuyaoDecorations
 
-- 效果目录、预设、SVG 和对应 CSS 以 `packs/*/assets/` 为权威。节气分层源位于 `packs/decoration.festivals/`，从生成脚本更新节气素材。
+- 四季动效、节庆和节气装饰统一使用 `decoration.seasonal`。效果目录、预设、SVG 和对应 CSS 以 `packs/decoration.seasonal/assets/` 为权威。节气分层源位于 `packs/decoration.seasonal/`，从生成脚本更新节气素材。
 - 浏览器渲染、排班匹配和月历属于共享库。认证、配置保存、主题、时区与装饰层的启停交由宿主。配置中的效果 ID 和预设 ID 参与持久化，更新时保持兼容。
 - 月历时段沿用渲染器的排班匹配规则，在当地日期内合并同一效果的重叠或相邻时段。宿主负责排班编辑、列表筛选与排序交互。
 - 宿主在同文档导航期间保留仍生效的装饰节点和实例。需要临时隐藏时暂停原实例，排班停用或宿主卸载时再销毁。

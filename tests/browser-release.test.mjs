@@ -21,7 +21,7 @@ test("browser releases are self-contained, activate atomically and keep older as
   await buildBrowser(first, "27.0.1");
   await buildBrowser(next, "27.0.2");
   await cp(next, incomplete, { recursive: true });
-  await unlink(join(incomplete, "packs/decoration.festivals/assets/winter-village.svg"));
+  await unlink(join(incomplete, "packs/decoration.seasonal/assets/winter-village.svg"));
   assert.equal(await publishBrowser(site, first), "27.0.1");
   await assert.rejects(publishBrowser(site, incomplete), /Incomplete or changed/);
   assert.deepEqual(await current(), { contract: browserContract, version: "27.0.1" });
@@ -33,7 +33,7 @@ test("browser releases are self-contained, activate atomically and keep older as
   const decoration = initial.mountDecoration(page.window.document.body, "winter-village", { reducedMotion: true });
   t.after(() => decoration.destroy());
   const asset = new URL(page.window.document.querySelector("img").src);
-  assert.match(asset.pathname, /\/versions\/27\.0\.1\/packs\/decoration\.festivals\/assets\/winter-village\.svg$/);
+  assert.match(asset.pathname, /\/versions\/27\.0\.1\/packs\/decoration\.seasonal\/assets\/winter-village\.svg$/);
   assert.ok(initial.decorationPacks.length > 0 && typeof initial.selectDecorationRules === "function");
   assert.equal(typeof initial.mountDecorationCalendar, "function");
   assert.equal(typeof initial.supportsReducedMotion, "function");

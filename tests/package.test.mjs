@@ -10,6 +10,7 @@ test("standalone npm tarball includes the full signed-pack source layout and cal
   const cwd = fileURLToPath(new URL("../", import.meta.url));
   const [packed] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], { cwd, encoding: "utf8" }));
   const files = new Set(packed.files.map(file => file.path));
+  assert.ok([...files].filter(file => file.startsWith("packs/")).every(file => file.startsWith("packs/decoration.seasonal/")));
   for (const { id, effects } of decorationPacks) {
     const location = `packs/${id}/assets/`;
     assert.ok(files.has(location + "decorations.json"));
@@ -25,7 +26,7 @@ test("standalone npm tarball includes the full signed-pack source layout and cal
 
 test("Santa's sleigh repeats its flyover in the pack and app styles", () => {
   for (const [path, selector] of [
-    ["../packs/decoration.festivals/assets/santa-flight.css", ".decoration-illustration"],
+    ["../packs/decoration.seasonal/assets/santa-flight.css", ".decoration-illustration"],
     ["../dist/style.css", '.fuyao-decoration[data-fuyao-effect="santa-flight"] .decoration-illustration'],
   ]) {
     const css = parse(readFileSync(new URL(path, import.meta.url), "utf8"));

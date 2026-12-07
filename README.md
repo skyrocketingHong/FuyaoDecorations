@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>Seasonal decoration layers, festival artwork and a monthly schedule calendar for browser applications.</p>
-  <img alt="npm package version 27.0.3" src="https://img.shields.io/badge/version-27.0.3-blue">
+  <img alt="npm package version 27.1.0" src="https://img.shields.io/badge/version-27.1.0-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -16,7 +16,7 @@ npm ci
 npm test
 npm pack
 # Run in the consuming application after copying the package.
-npm install --save-exact ./vendor/fuyao-decorations-27.0.3.tgz
+npm install --save-exact ./vendor/fuyao-decorations-27.1.0.tgz
 ```
 
 ```ts
@@ -41,9 +41,9 @@ Run `npm run build:browser` to create `browser-dist/<version>/`, containing the 
 
 ```sh
 # Run as the operator who owns the trusted serving directory.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.0.3
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.0
 # On rollback, point to a complete release already installed in versions/.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.0.3
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.0
 ```
 
 The publisher verifies file checksums and atomically replaces `current.json`; a version already installed can only be activated again with identical contents. Serve the pointer with `Cache-Control: no-store` and versioned files with immutable caching. Hosts read `current.json` once per document, then load `versions/<version>/index.js` and `versions/<version>/style.css` before enabling the release. Keep prior versions available for open pages and rollback. FuyaoManager uses its bundled package as a fallback. Serve releases from an operator-owned directory outside website builds and user uploads.
@@ -75,8 +75,7 @@ The month grid counts distinct effects scheduled on each date. The selected date
 | Path | Contents |
 |---|---|
 | `src/` | ESM TypeScript effects, schedule matcher and calendar |
-| `packs/decoration.festivals/` | Festival scenes, solar term scene generators and presets |
-| `packs/decoration.snow/` | Four seasonal scenes and presets |
+| `packs/decoration.seasonal/` | Unified seasonal effects, festival and solar term artwork, generators and presets |
 | `tools/build-resources.mjs` | Asset URL registry and scoped browser CSS |
 | `tests/` | Calendar, rendering lifecycle, stacking and motion tests |
 

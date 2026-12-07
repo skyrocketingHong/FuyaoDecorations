@@ -5,8 +5,9 @@ import { mountDecoration, supportsReducedMotion } from "../dist/index.js";
 import { decorationPacks } from "../dist/catalog.js";
 import { allocateDecorationCorners, preferredDecorationCorner, shouldMirrorDecoration } from "../dist/placement.js";
 
-test("catalog preserves provider order and all built-in preset counts", () => {
-  const effects = decorationPacks.flatMap(pack => pack.effects);
+test("unified catalog exposes seasonal and festival effects with all presets", () => {
+  assert.deepEqual(decorationPacks.map(pack => pack.id), ["decoration.seasonal"]);
+  const effects = decorationPacks[0].effects;
   assert.equal(new Set(effects.map(effect => effect.id)).size, 40);
   const presets = effects.flatMap(effect => effect.presets ?? []);
   assert.equal(presets.length, 46);
