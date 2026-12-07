@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { access, cp, mkdtemp, readFile, rm, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+import { buildBrowser } from "../tools/build-browser.mjs";
+import { browserContract } from "../tools/browser-release.mjs";
+import { publishBrowser } from "../tools/publish-browser.mjs";
+
+test("browser releases are self-contained, activate atomically and keep older asset URLs valid", async t => {
+  const work = await mkdtemp(join(tmpdir(), "fuyao-decoration-release-"));
+  t.after(() => rm(work, { recursive: true, force: true }));
+  const first = join(work, "first");
+  const next = join(work, "next");
+  const incomplete = join(work, "incomplete");
+  const site = join(work, "served");
+  const current = async () => JSON.parse(await readFile(join(site, "current.json"), "utf8"));
+
+  await buildBrowser(first, "27.0.1");
+  await buildBrowser(next, "27.0.2");
+  await cp(next, incomplete, { recursive: true });
+  await unlink(join(incomplete, "packs/decoration.festivals/assets/winter-village.svg"));
+  assert.equal(await publishBrowser(site, first), "27.0.1");
+  await assert.rejects(publishBrowser(site, incomplete), /Incomplete or changed/);
+  assert.deepEqual(await current(), { contract: browserContract, version: "27.0.1" });
+
+  const runtime = version => import(pathToFileURL(join(site, "versions", version, "index.js")).href);
+  const initial = await runtime("27.0.1");
+  const page = new JSDOM("<main></main>", { pretendToBeVisual: true });
+  t.after(() => page.window.close());
+  const decoration = initial.mountDecoration(page.window.document.body, "winter-village", { reducedMotion: true });
+  t.after(() => decoration.destroy());
+  const asset = new URL(page.window.document.querySelector("img").src);
+  assert.match(asset.pathname, /\/versions\/27\.0\.1\/packs\/decoration\.festivals\/assets\/winter-village\.svg$/);
+  assert.ok(initial.decorationPacks.length > 0 && typeof initial.selectDecorationRules === "function");
+  assert.equal(typeof initial.mountDecorationCalendar, "function");
+  assert.equal(typeof initial.supportsReducedMotion, "function");
+
+  assert.equal(await publishBrowser(site, next), "27.0.2");
+  assert.equal((await current()).version, "27.0.2");
+  assert.notEqual(await runtime("27.0.2"), initial);
+  await access(fileURLToPath(asset));
+  const css = await readFile(join(site, "versions/27.0.2/style.css"), "utf8");
+  assert.match(css, /\.fuyao-decoration/);
+  assert.match(css, /\.fuyao-calendar/);
+  await assert.rejects(publishBrowser(site, "27.0.9", true), { code: "ENOENT" });
+  assert.equal((await current()).version, "27.0.2");
+
+  assert.equal(await publishBrowser(site, "27.0.1", true), "27.0.1");
+  assert.equal((await current()).version, "27.0.1");
+  assert.equal(await publishBrowser(site, first), "27.0.1");
+});

@@ -1,6 +1,6 @@
 {
   "name": "fuyao-decorations",
-  "version": "27.0.2",
+  "version": "27.0.3",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -11,6 +11,7 @@
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
     "./catalog": { "types": "./dist/catalog.d.ts", "import": "./dist/catalog.js" },
     "./calendar": { "types": "./dist/calendar.d.ts", "import": "./dist/calendar.js" },
+    "./placement": { "types": "./dist/placement.d.ts", "import": "./dist/placement.js" },
     "./schedule": { "types": "./dist/schedule.d.ts", "import": "./dist/schedule.js" },
     "./snow": { "types": "./dist/snow.d.ts", "import": "./dist/snow.js" },
     "./fireworks": { "types": "./dist/fireworks.d.ts", "import": "./dist/fireworks.js" },
@@ -25,9 +26,10 @@
   "scripts": {
     "generate:solar": "node packs/decoration.festivals/generate-solar-scenes.mjs",
     "build": "tsc -p tsconfig.json && node tools/build-resources.mjs",
+    "build:browser": "npm run build && node tools/build-browser.mjs",
     "test": "npm run build && node --experimental-strip-types --test tests/*.test.*",
     "prepack": "npm run build"
   },
   "dependencies": { "@js-temporal/polyfill": "^0.5.1", "tyme4ts": "~1.5.6" },
-  "devDependencies": { "jsdom": "29.1.1", "postcss": "^8.5.0", "typescript": "~5.9.3" }
+  "devDependencies": { "esbuild": "0.28.2", "jsdom": "29.1.1", "postcss": "^8.5.0", "typescript": "~5.9.3" }
 }
