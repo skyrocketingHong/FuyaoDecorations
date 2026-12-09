@@ -3,20 +3,33 @@
   inset: 0;
   overflow: clip;
   contain: strict;
-  --ice-shadow: #5b94d040;
-  --ice-shadow: light-dark(#5b94d040, #8ac2fc4d);
+  --snow-scale: 1;
+  --ice-shadow: #4c8cd444;
+  --ice-shadow: light-dark(#4c8cd444, #8ac2fc52);
   --ice-flash: #f6fbff;
   --ice-flash: light-dark(#f6fbff, #ffffff);
-  --snow-core: #dfeeff;
-  --snow-core: light-dark(#dfeeff, #ffffff);
-  --frost-mist: #cbe0f7;
-  --frost-mist: light-dark(#cbe0f7, #9cc8f7);
-  --frost-needle: #8fb4dc;
-  --frost-needle: light-dark(#8fb4dc, #cde5ff);
-  --frost-rime: #8eb4dc;
-  --frost-rime: light-dark(#8eb4dc, #d4eaff);
-  color: #79ace2;
-  color: light-dark(#79ace2, #c8e3ff);
+  --snow-core: #e4f2ff;
+  --snow-core: light-dark(#e4f2ff, #ffffff);
+  --frost-mist: #cbe2fa;
+  --frost-mist: light-dark(#cbe2fa, #9cc8f7);
+  --frost-needle: #8ab3de;
+  --frost-needle: light-dark(#8ab3de, #cde5ff);
+  --frost-rime: #8bb4df;
+  --frost-rime: light-dark(#8bb4df, #d6ecff);
+  color: #64a1e2;
+  color: light-dark(#64a1e2, #cce6ff);
+}
+
+.platform-snow-flakes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 360ms cubic-bezier(.23, 1, .32, 1);
+}
+.platform-snowfield[data-snow-resizing] .platform-snow-flakes {
+  opacity: 0;
+  transition-duration: 210ms;
 }
 
 .platform-snow-crystal {
@@ -24,9 +37,9 @@
   inset: 0 auto auto 0;
   transform: translateY(-48px);
   fill: currentColor;
-  fill-opacity: .22;
+  fill-opacity: .24;
   stroke: currentColor;
-  stroke-width: .85;
+  stroke-width: .90;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -41,16 +54,16 @@
 .snow-crystal-core { fill: var(--snow-core); stroke: none; }
 
 .platform-snow-crystal[data-near] {
-  filter: drop-shadow(0 .7px 1.2px var(--ice-shadow));
+  filter: drop-shadow(0 .75px 1.35px var(--ice-shadow));
 }
 .snow-gleam { opacity: 0; }
 .snow-facet {
   stroke: var(--ice-flash);
-  stroke-width: .78;
+  stroke-width: .80;
   stroke-dasharray: .12 .09 .07 .72;
   fill: none;
 }
-.snow-glint { fill: var(--ice-flash); fill-opacity: .92; stroke: none; }
+.snow-glint { fill: var(--ice-flash); fill-opacity: .94; stroke: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .snow-gleam { animation: snow-facet-light 7.6s ease-in-out infinite; }
@@ -60,44 +73,46 @@
 }
 @keyframes snow-facet-light {
   0%, 20%, 38%, 64%, 78%, 100% { opacity: 0; }
-  28% { opacity: .82; }
-  71% { opacity: .46; }
+  28% { opacity: .84; }
+  71% { opacity: .48; }
 }
 
 .platform-frost {
   position: absolute;
-  width: clamp(128px, 18vw, 260px);
-  height: clamp(82px, 11.5vw, 162px);
+  width: min(32vw, calc(clamp(136px, 16vw, 240px) * var(--snow-scale, 1)));
+  height: min(24vh, calc(clamp(82px, 9.8vw, 146px) * var(--snow-scale, 1)));
   pointer-events: none;
+  transition: width 320ms cubic-bezier(.23, 1, .32, 1), height 320ms cubic-bezier(.23, 1, .32, 1);
 }
-.platform-frost-top-left { inset: 0 auto auto 0; opacity: .72; }
-.platform-frost-top-right { inset: 0 0 auto auto; opacity: .96; }
-.platform-frost-bottom-left { inset: auto auto 0 0; opacity: .92; }
+.platform-frost-top-left { inset: 0 auto auto 0; opacity: .76; }
+.platform-frost-top-right { inset: 0 0 auto auto; opacity: .98; }
+.platform-frost-bottom-left { inset: auto auto 0 0; opacity: .94; }
 .platform-frost-bottom-right { inset: auto 0 0 auto; opacity: .86; }
 
-.platform-frost .frost-mist-core { stop-color: var(--frost-mist); stop-opacity: .38; }
-.platform-frost .frost-mist-mid { stop-color: var(--frost-mist); stop-opacity: .16; }
+.platform-frost .frost-mist-core { stop-color: var(--frost-mist); stop-opacity: .34; }
+.platform-frost .frost-mist-mid { stop-color: var(--frost-mist); stop-opacity: .12; }
 .platform-frost .frost-mist-edge { stop-color: var(--frost-mist); stop-opacity: 0; }
+.platform-frost .frost-rime-soft { fill: var(--frost-rime); opacity: .34; }
+.platform-frost .frost-rime-crisp { fill: var(--frost-rime); opacity: .62; }
 .platform-frost .frost-needles-fine {
   fill: none;
   stroke: var(--frost-needle);
-  stroke-width: .58;
+  stroke-width: .54;
   stroke-linecap: round;
-  opacity: .36;
+  opacity: .40;
 }
 .platform-frost .frost-needles-bold {
   fill: none;
   stroke: var(--frost-needle);
-  stroke-width: .92;
+  stroke-width: .84;
   stroke-linecap: round;
-  opacity: .44;
+  opacity: .50;
 }
-.platform-frost .frost-rime { fill: var(--frost-rime); }
 
 @media (width < 640px) {
   .platform-frost {
     width: clamp(92px, 26vw, 148px);
-    height: clamp(60px, 16vw, 94px);
+    height: clamp(58px, 16vw, 92px);
   }
 }
 
@@ -113,20 +128,21 @@
   position: absolute;
   inset: auto 0 0;
   width: 100%;
-  height: 28px;
+  height: calc(28px * var(--snow-scale, 1));
   overflow: visible;
-  --snow-crest: #d5e9fae0;
-  --snow-crest: light-dark(#d5e9fae0, #d8ecff6e);
-  --snow-powder: #c4dff7ea;
-  --snow-powder: light-dark(#c4dff7ea, #b6daf959);
-  --snow-shade: #b6d4f2f2;
-  --snow-shade: light-dark(#b6d4f2f2, #92c1ef66);
-  --snow-base: #9ec3e8f7;
-  --snow-base: light-dark(#9ec3e8f7, #7ab2ea80);
-  --snow-outline: #9bc1e8;
-  --snow-outline: light-dark(#9bc1e8, #d2e8ffc4);
-  --snow-rim-glow: #c8e2fa85;
-  --snow-rim-glow: light-dark(#c8e2fa85, #9bc8f84a);
+  transition: height 320ms cubic-bezier(.23, 1, .32, 1);
+  --snow-crest: #e2f2fce8;
+  --snow-crest: light-dark(#e2f2fce8, #e0f0ff78);
+  --snow-powder: #c7e1f8ed;
+  --snow-powder: light-dark(#c7e1f8ed, #b8dcf95e);
+  --snow-shade: #b6d5f3f2;
+  --snow-shade: light-dark(#b6d5f3f2, #90c0ef6a);
+  --snow-base: #9bc2e8f7;
+  --snow-base: light-dark(#9bc2e8f7, #78b1ea85);
+  --snow-outline: #92bce8;
+  --snow-outline: light-dark(#92bce8, #d6ecffcc);
+  --snow-rim-glow: #c8e2fa8a;
+  --snow-rim-glow: light-dark(#c8e2fa8a, #9bc8f84d);
 }
 
 .platform-snowbank .snowbank-crest { stop-color: var(--snow-crest); }
@@ -138,7 +154,7 @@
 }
 .platform-snowbank .platform-snowbank-crest {
   stroke: var(--snow-outline);
-  stroke-width: 1.15;
+  stroke-width: 1.12;
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
@@ -156,14 +172,22 @@
   .platform-snowfield[data-snow-fallback] .platform-snow-crystal {
     animation: crystal-fallback-fall linear infinite;
   }
+  .platform-snowfield[data-snow-fallback] .platform-snow-crystal:nth-child(3n) {
+    animation-name: crystal-fallback-bounce;
+  }
 }
 
 @keyframes crystal-fallback-fall {
-  from { transform: translate3d(0, -48px, 0) rotate(-18deg); opacity: 0; }
+  from { transform: translate3d(0, -48px, 0) rotate(-16deg); opacity: 0; }
   8% { opacity: 1; }
-  82% { transform: translate3d(10px, calc(100vh - 88% - var(--snow-depth, 0px)), 0) rotate(14deg); opacity: 1; }
-  89% { transform: translate3d(14px, calc(100vh - 88% - var(--snow-depth, 0px) - 18px), 0) rotate(22deg); opacity: 1; }
-  94% { transform: translate3d(17px, calc(100vh - 88% - var(--snow-depth, 0px)), 0) rotate(28deg); opacity: 1; }
-  97% { transform: translate3d(19px, calc(100vh - 88% - var(--snow-depth, 0px) - 6px), 0) rotate(31deg); opacity: .82; }
-  to { transform: translate3d(20px, calc(100vh - 60% - var(--snow-depth, 0px)), 0) rotate(33deg) scale(.68); opacity: 0; }
+  94% { transform: translate3d(10px, calc(100vh - 88% - var(--snow-depth, 0px)), 0) rotate(16deg); opacity: 1; }
+  to { transform: translate3d(11px, calc(100vh - 60% - var(--snow-depth, 0px)), 0) rotate(18deg) scale(.68); opacity: 0; }
+}
+
+@keyframes crystal-fallback-bounce {
+  from { transform: translate3d(0, -48px, 0) rotate(-16deg); opacity: 0; }
+  8% { opacity: 1; }
+  90% { transform: translate3d(10px, calc(100vh - 88% - var(--snow-depth, 0px)), 0) rotate(14deg); opacity: 1; }
+  95% { transform: translate3d(14px, calc(100vh - 88% - var(--snow-depth, 0px) - 8px), 0) rotate(22deg) scale(.86); opacity: .70; }
+  to { transform: translate3d(18px, calc(100vh - 84% - var(--snow-depth, 0px)), 0) rotate(28deg) scale(.64); opacity: 0; }
 }

@@ -33,6 +33,14 @@ function seeded(seed: number) {
   };
 }
 
+/** Scale particle, snowbank and corner-frost sizes proportionally for the displayed viewport. */
+export function snowfieldScale(width: number, height: number) {
+  if (width <= 0 || height <= 0) return 1;
+  const span = Math.sqrt(width * height);
+  const ratio = span / Math.sqrt(1280 * 720);
+  return +Math.max(.85, Math.min(2.4, .28 + .72 * ratio ** 1.15)).toFixed(3);
+}
+
 export function makeCrystal(kind?: SnowKind): SnowParticle {
   const chosen: SnowKind = kind ?? (() => {
     const roll = Math.random();
@@ -42,9 +50,9 @@ export function makeCrystal(kind?: SnowKind): SnowParticle {
     return "plate";
   })();
   if (chosen === "dust") {
-    const diameter = 3.2 + 5.0 * Math.random() ** 1.3;
-    const depth = Math.min(1, (diameter - 3.2) / 5.0);
-    const duration = diameter >= 5.8 ? random(4.8, 8.6) : 0;
+    const diameter = 4.2 + 5.2 * Math.random() ** 1.3;
+    const depth = Math.min(1, (diameter - 4.2) / 5.2);
+    const duration = diameter >= 6.8 ? random(5.0, 8.8) : 0;
     const sheen = duration > 0 ? {
       angle: Math.floor(random(0, 6)) * 60,
       duration,
@@ -55,33 +63,33 @@ export function makeCrystal(kind?: SnowKind): SnowParticle {
       arm: "",
       diameter,
       sheen,
-      speed: 19 + depth * 17 + random(0, 8),
-      ink: .56 + .40 * Math.sqrt(depth),
+      speed: 14 + depth * 10 + random(0, 4.5),
+      ink: .62 + .36 * Math.sqrt(depth),
       weight: 0,
-      bounce: 16 + (1 - depth * .35) * 16 + random(0, 6),
+      bounce: 4.5 + (1 - depth * .3) * 5.2 + random(0, 1.8),
     };
   }
-  const diameter = 9.5 + 13.5 * Math.random() ** 1.45;
+  const diameter = 11.5 + 13.0 * Math.random() ** 1.45;
   const needle = chosen === "needle";
   const plate = chosen === "plate";
-  // Two to four fine tiers stay crisp at dainty crystal sizes; larger dendrites keep secondary forks.
-  const tiers = needle ? 2 : plate ? 2 : diameter < 14 ? 3 : 4;
+  // Two to four fine tiers stay crisp across desktop and large displays; larger dendrites keep secondary forks.
+  const tiers = needle ? 2 : plate ? 2 : diameter < 16 ? 3 : 4;
   const tip = needle ? 10.6 : 10;
-  let arm = `M0 0L-.19 -3.4L0 -${tip}L.19 -3.4Z`;
+  let arm = `M0 0L-.21 -3.4L0 -${tip}L.21 -3.4Z`;
   for (let i = 0; i < tiers; i++) {
     const y = -(2.6 + i * (5.9 / tiers));
     const span = (needle ? random(1.25, 2.2) : random(1.9, 2.85)) * (1 - i / tiers * .32);
     const lift = span * (needle ? 1.05 : .82);
     for (const side of [-1, 1]) {
       arm += `M0 ${y.toFixed(2)}l${(side * span).toFixed(2)} -${lift.toFixed(2)}`;
-      if (chosen === "dendrite" && diameter >= 14 && i < 2) {
+      if (chosen === "dendrite" && diameter >= 16 && i < 2) {
         arm += `M${(side * span * .62).toFixed(2)} ${(y - lift * .62).toFixed(2)}l${(side * .18).toFixed(2)} -1.18`;
       }
     }
   }
-  if (plate) arm += "M0 -4.8L1.32 -7.5L0 -10L-1.32 -7.5ZM0 0L.9 -1.56H-.9Z";
-  const depth = Math.min(1, (diameter - 9.5) / 13.5);
-  const duration = diameter >= 13.5 ? random(5.4, 9.6) : 0;
+  if (plate) arm += "M0 -4.8L1.34 -7.5L0 -10L-1.34 -7.5ZM0 0L.92 -1.58H-.92Z";
+  const depth = Math.min(1, (diameter - 11.5) / 13.0);
+  const duration = diameter >= 15.5 ? random(5.4, 9.6) : 0;
   const sheen = duration > 0 ? {
     angle: Math.floor(random(0, 6)) * 60,
     duration,
@@ -92,10 +100,10 @@ export function makeCrystal(kind?: SnowKind): SnowParticle {
     arm,
     diameter,
     sheen,
-    speed: 22 + depth * 17 + random(0, 9),
-    ink: .58 + .38 * Math.sqrt(depth),
-    weight: needle ? .78 : plate ? .62 : .70,
-    bounce: 13 + (1 - depth * .38) * 14 + random(0, 5),
+    speed: 17 + depth * 11 + random(0, 5),
+    ink: .64 + .34 * Math.sqrt(depth),
+    weight: needle ? .82 : plate ? .66 : .74,
+    bounce: 4.0 + (1 - depth * .35) * 4.8 + random(0, 1.5),
   };
 }
 
@@ -108,6 +116,34 @@ export function makeSnowfield(width: number): SnowParticle[] {
   for (let i = 0; i < dustCount; i++) field.push(makeCrystal("dust"));
   for (let i = 0; i < crystalCount; i++) field.push(makeCrystal(crystalKinds[i % 3]));
   return field;
+}
+
+// Smooth 1D multi-octave value noise for organic powdery snowbank profiles.
+function makeDriftNoise(seed: number) {
+  const rand = seeded(seed);
+  const table = Array.from({ length: 256 }, () => rand() * 2 - 1);
+  const sample = (x: number) => {
+    const i = Math.floor(x);
+    const f = x - i;
+    const u = f * f * (3 - 2 * f);
+    const a = table[((i % 256) + 256) % 256];
+    const b = table[(((i + 1) % 256) + 256) % 256];
+    return a + (b - a) * u;
+  };
+  return (location: number) =>
+    sample(location * 9.5 + 1.3) * 2.15 +
+    sample(location * 24.0 + 17.1) * 1.55 +
+    sample(location * 52.0 + 53.7) * 1.05 +
+    sample(location * 112.0 + 109.2) * .62;
+}
+
+function makeBankCapacities(segments: number, seed: number) {
+  const drift = makeDriftNoise(seed);
+  return Array.from({ length: segments }, (_, i) => {
+    const location = i / Math.max(1, segments - 1);
+    const edge = Math.max(0, 1 - Math.min(location, 1 - location) / .07);
+    return Math.max(5.2, Math.min(16.0, 9.5 + drift(location) + 2.0 * edge ** 1.7));
+  });
 }
 
 function snowbankCurves(levels: readonly number[]) {
@@ -154,21 +190,27 @@ export function startSnowfall(
   if (!view) return;
   const particles = Array.from(layer.querySelectorAll<SVGSVGElement>(".platform-snow-crystal"));
   const crest = ridge.ownerSVGElement?.querySelector<SVGPathElement>(".platform-snowbank-crest") ?? null;
-  const bankSegments = Math.max(36, Math.min(160, Math.round(layer.clientWidth / 11) + 1));
-  const phaseA = random(0, Math.PI * 2);
-  const phaseB = random(0, Math.PI * 2);
-  const phaseC = random(0, Math.PI * 2);
-  const capacities = Array.from({ length: bankSegments }, (_, i) => {
-    const location = i / (bankSegments - 1);
-    const edge = Math.max(0, 1 - Math.min(location, 1 - location) / .09);
-    const macro = 1.45 * Math.sin(location * 11 * Math.PI + phaseA);
-    const meso = 1.05 * Math.sin(location * 25 * Math.PI + phaseB);
-    const micro = .62 * Math.cos(location * 47 * Math.PI + phaseC);
-    return Math.max(6.2, 9.6 + macro + meso + micro + random(-.5, .5) + 3.4 * edge ** 1.8);
-  });
-  // Start with a delicate natural winter coat (~64% of target drift) so the snowbank is legible on load,
-  // while falling and bouncing snowflakes organically build the ridge up to full maturity.
-  const levels = capacities.map(cap => cap * .64);
+  const bankSeed = Math.floor(random(1, 2147483647));
+
+  let currentWidth = layer.clientWidth;
+  let currentHeight = layer.clientHeight;
+  let scale = snowfieldScale(currentWidth, currentHeight);
+  const applyScale = () => {
+    layer.style?.setProperty?.("--snow-scale", String(scale));
+    particles.forEach((flake, index) => {
+      const size = +(crystals[index].diameter * scale).toFixed(2);
+      flake.setAttribute?.("width", String(size));
+      flake.setAttribute?.("height", String(size));
+    });
+  };
+  applyScale();
+
+  const segmentCountFor = (width: number) => Math.max(52, Math.min(240, Math.round(width / 6.5) + 1));
+  let bankSegments = segmentCountFor(currentWidth);
+  let capacities = makeBankCapacities(bankSegments, bankSeed);
+  // Start with a delicate natural powdery snow drift (~78% of mature height) so the organic ridge reads immediately,
+  // while falling snowflakes continue building subtle bumps up to capacity.
+  let levels = capacities.map(cap => cap * .78);
   const paintBank = () => {
     const { fill, crest: crestPath } = snowbankPaths(levels);
     ridge.setAttribute("d", fill);
@@ -176,12 +218,14 @@ export function startSnowfall(
   };
   paintBank();
   layer.toggleAttribute("data-snow-accumulated", true);
+
   let paused = false;
   const bankIndex = (x: number) =>
     Math.max(0, Math.min(bankSegments - 1, Math.round(x / Math.max(1, layer.clientWidth) * (bankSegments - 1))));
-  const deposit = (index: number, diameter: number, scale = 1) => {
-    const depth = (.65 + diameter / 24) * scale;
-    const weights = [1, .76, .42, .16];
+  const bankSurface = (index: number) => levels[index] * scale;
+  const deposit = (index: number, diameter: number, factor = 1) => {
+    const depth = (.55 + diameter / 26) * factor;
+    const weights = [1, .72, .36, .12];
     for (let i = Math.max(0, index - 3); i <= Math.min(levels.length - 1, index + 3); i++) {
       const weight = weights[Math.abs(i - index)];
       levels[i] += depth * weight * (1 - levels[i] / capacities[i]);
@@ -197,6 +241,26 @@ export function startSnowfall(
     }
   };
   syncBank();
+
+  const remapBank = (width: number) => {
+    const nextSegments = segmentCountFor(width);
+    const nextCapacities = makeBankCapacities(nextSegments, bankSeed);
+    const prevLast = Math.max(1, levels.length - 1);
+    const nextLast = Math.max(1, nextSegments - 1);
+    const nextLevels = nextCapacities.map((cap, i) => {
+      const pos = (i / nextLast) * prevLast;
+      const lo = Math.floor(pos);
+      const hi = Math.min(prevLast, lo + 1);
+      const t = pos - lo;
+      const fillRatio = (levels[lo] / capacities[lo]) * (1 - t) + (levels[hi] / capacities[hi]) * t;
+      return Math.min(cap, cap * fillRatio);
+    });
+    bankSegments = nextSegments;
+    capacities = nextCapacities;
+    levels = nextLevels;
+    paintBank();
+  };
+
   if (typeof view.Element.prototype.animate !== "function") {
     layer.dataset.snowFallback = "";
     const onLanded = (event: AnimationEvent) => {
@@ -204,9 +268,9 @@ export function startSnowfall(
       const index = particles.indexOf(event.target as SVGSVGElement);
       if (index >= 0) {
         const lane = parseFloat(particles[index].style.left) / 100 * layer.clientWidth;
-        const landing = bankIndex(lane + 14 + crystals[index].diameter / 2);
+        const landing = bankIndex(lane + 14 + crystals[index].diameter * scale / 2);
         deposit(landing, crystals[index].diameter);
-        particles[index].style.setProperty("--snow-depth", `${levels[landing]}px`);
+        particles[index].style.setProperty("--snow-depth", `${bankSurface(landing)}px`);
       }
     };
     const sync = () => {
@@ -215,7 +279,7 @@ export function startSnowfall(
     };
     particles.forEach((flake, index) => {
       flake.style.left = `${random(0, 98)}%`;
-      const duration = Math.max(1, layer.clientHeight / crystals[index].speed);
+      const duration = Math.max(1, layer.clientHeight / (crystals[index].speed * Math.sqrt(scale)));
       flake.style.animationDuration = `${duration}s`;
       flake.style.animationDelay = `${-random(0, duration)}s`;
     });
@@ -228,10 +292,12 @@ export function startSnowfall(
       doc.removeEventListener("visibilitychange", sync);
     }, setPaused(value: boolean) { paused = value; sync(); } };
   }
+
   const animations = new Map<SVGSVGElement, Animation>();
   const settling = new Set<SVGSVGElement>();
-  const breeze = (Math.random() < .5 ? -1 : 1) * random(10, 22);
+  const breeze = (Math.random() < .5 ? -1 : 1) * random(6, 15);
   let drag: { index: number; pointerId: number; offsetX: number; offsetY: number; angle: number; x: number; y: number } | undefined;
+  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
   function animate(flake: SVGSVGElement, frames: Keyframe[], duration: number, finished: () => void) {
     const previous = animations.get(flake);
@@ -242,127 +308,121 @@ export function startSnowfall(
     animation.onfinish = finished;
   }
 
-  const fall = (index: number, x: number, y: number, angle = random(-28, 28), fadeIn = false) => {
+  const fall = (index: number, x: number, y: number, angle = random(-24, 24), fadeIn = false) => {
     const flake = particles[index];
-    const { kind, diameter, speed, bounce } = crystals[index];
+    const { kind, diameter: baseDiameter, speed: baseSpeed, bounce: baseBounce } = crystals[index];
     const isDust = kind === "dust";
+    const diameter = baseDiameter * scale;
+    const speed = baseSpeed * (scale ** .55);
+    const bounce = baseBounce * scale;
     const width = Math.max(1, layer.clientWidth);
     const height = Math.max(1, layer.clientHeight);
-    const tipFactor = isDust ? .78 : .88;
-    const rawDrift = breeze * (Math.max(80, height - y) / 420) + random(-22, 22);
+    const tipFactor = isDust ? .76 : .88;
+    const rawDrift = (breeze * (Math.max(80, height - y) / 460) + random(-18, 18)) * scale;
     const endX = Math.max(-diameter * .35, Math.min(width - diameter * .65, x + rawDrift));
     const drift = endX - x;
     const landing = bankIndex(endX + diameter / 2);
     // Place the crystal tips or snow dust edge right onto the snowbank crest.
-    const floor = height - levels[landing] - tipFactor * diameter;
+    const floor = height - bankSurface(landing) - tipFactor * diameter;
     const travel = Math.max(0, floor - y);
-    const tilt = isDust ? random(-22, 22) : random(-44, 44);
+    const tilt = isDust ? random(-18, 18) : random(-40, 40);
     const duration = Math.max(60, 1000 * travel / speed);
-    const period = random(3.8, 6.8);
-    const cycles = Math.min(6.5, duration / (period * 1000));
-    const swing = Math.min(isDust ? 9 + diameter * 1.4 : diameter * .65, Math.max(4, travel * .08));
+    const period = random(4.6, 8.2);
+    const cycles = Math.min(6, duration / (period * 1000));
+    const swing = Math.min((isDust ? 7 + baseDiameter * 1.15 : baseDiameter * .58) * scale, Math.max(4, travel * .07));
     const phase = random(0, Math.PI * 2);
     const startWave = Math.sin(phase);
     const finalWave = Math.sin(phase + cycles * 2 * Math.PI);
-    // Occasional antigravity mid-air updraft gently lifts a flake upward before it resumes drifting down.
-    const hasUpdraft = travel > 150 && Math.random() < .38;
-    const updraftCenter = random(.30, .70);
-    const updraftSpan = random(.09, .12);
-    const updraftLift = hasUpdraft ? Math.min(34, travel * .065) * (isDust ? 1.1 : .9) : 0;
-    const samples = Math.max(4, Math.ceil(cycles * 12) + (hasUpdraft ? 10 : 2));
+    const samples = Math.max(3, Math.ceil(cycles * 10) + 1);
     const keys: Keyframe[] = Array.from({ length: samples }, (_, i) => {
       const p = i / (samples - 1);
       const wave = Math.sin(phase + p * cycles * 2 * Math.PI);
       // Subtract the line between the endpoints so dragging and snowbank contact stay continuous.
       const flutter = wave - (startWave + (finalWave - startWave) * p);
       const nextX = x + drift * p + swing * flutter;
-      let liftY = 0;
-      if (updraftLift > 0) {
-        const u = (p - (updraftCenter - updraftSpan)) / (updraftSpan * 2);
-        if (u > 0 && u < 1) liftY = updraftLift * Math.sin(Math.PI * u) ** 2;
-      }
-      const bob = Math.sin(p * Math.PI) * Math.sin(phase * .7 + p * cycles * Math.PI * 2.4) * Math.min(4, travel * .015);
-      const nextY = y + travel * p - liftY + bob;
-      const nextAngle = angle + tilt * p + flutter * Math.min(14, travel * .05);
+      const nextY = y + travel * p;
+      const nextAngle = angle + tilt * p + flutter * Math.min(12, travel * .04);
       const frame: Keyframe = {
         transform: `translate3d(${nextX.toFixed(2)}px,${nextY.toFixed(2)}px,0) rotate(${nextAngle.toFixed(1)}deg)`,
       };
-      if (fadeIn) frame.opacity = Math.min(1, p / .10);
+      if (fadeIn) frame.opacity = Math.min(1, p / .09);
       return frame;
     });
     animate(flake, keys, duration, () => {
       const endY = y + travel, rotation = angle + tilt;
-      const currentHeight = Math.max(1, layer.clientHeight);
-      const currentWidth = Math.max(1, layer.clientWidth);
+      const viewHeight = Math.max(1, layer.clientHeight);
+      const viewWidth = Math.max(1, layer.clientWidth);
       const contact = bankIndex(endX + diameter / 2);
       // A resized viewport may put the surface below the original landing point.
-      if (endY + 1 < currentHeight - levels[contact] - tipFactor * diameter) {
+      if (endY + 1 < viewHeight - bankSurface(contact) - tipFactor * diameter) {
         fall(index, endX, endY, rotation);
         return;
       }
       settling.add(flake);
-      deposit(contact, diameter, .65);
-      // Signature antigravity touch-and-bounce: pop softly upward, arc down, micro-skip, then melt into the bank.
-      const hopHeight1 = Math.min(currentHeight * .16, bounce * random(.88, 1.22));
-      const hopDx1 = (breeze >= 0 ? 1 : -1) * random(9, 24) + random(-7, 7);
-      const hopEndX1 = Math.max(0, Math.min(currentWidth - diameter, endX + hopDx1));
-      const hopContact1 = bankIndex(hopEndX1 + diameter / 2);
-      const hopEndY1 = currentHeight - levels[hopContact1] - tipFactor * diameter;
-      const hopSpin1 = (hopEndX1 >= endX ? 1 : -1) * random(14, 34);
-      const hopHeight2 = hopHeight1 * random(.32, .42);
-      const hopEndX2 = Math.max(0, Math.min(currentWidth - diameter, hopEndX1 + (hopEndX1 - endX) * .45));
-      const hopContact2 = bankIndex(hopEndX2 + diameter / 2);
-      const hopEndY2 = currentHeight - levels[hopContact2] - tipFactor * diameter;
-      const hopSpin2 = hopSpin1 * .42;
+      deposit(contact, baseDiameter);
 
+      // Only a portion (~38%) of landing snowflakes do a crisp, low parabolic hop and fade during the arc;
+      // the rest gently melt straight into the snowbank.
+      const shouldBounce = Math.random() < .38;
+      if (!shouldBounce) {
+        const settleFrame = (fraction: number, s: number) =>
+          `translate3d(${(endX + drift * .05 * fraction).toFixed(2)}px,${(endY + diameter * .28 * fraction).toFixed(2)}px,0) rotate(${(rotation + tilt * .10 * fraction).toFixed(1)}deg) scale(${s})`;
+        animate(flake, [
+          { transform: keys[keys.length - 1].transform, opacity: 1, easing: "ease-out" },
+          { offset: .45, transform: settleFrame(.68, .88), opacity: .62, easing: "ease-in-out" },
+          { transform: settleFrame(1, .68), opacity: 0 },
+        ], Math.round(360 + baseDiameter * 5), () => {
+          settling.delete(flake);
+          const nextDiam = baseDiameter * scale;
+          fall(index, random(0, Math.max(1, layer.clientWidth - nextDiam)), -nextDiam, random(-24, 24), true);
+        });
+        return;
+      }
+
+      const hopHeight = Math.min(viewHeight * .08, bounce * random(.80, 1.18));
+      const hopDir = Math.random() < .5 ? -1 : 1;
+      const hopDx = hopDir * random(6, 18) * scale;
+      const hopEndX = Math.max(0, Math.min(viewWidth - diameter, endX + hopDx));
+      const hopContact = bankIndex(hopEndX + diameter / 2);
+      const hopEndY = viewHeight - bankSurface(hopContact) - tipFactor * diameter;
+      const hopSpin = hopDir * random(12, 28);
+      const steps = 10;
       const bounceFrames: Keyframe[] = [{ transform: keys[keys.length - 1].transform, opacity: 1 }];
-      const hop1Steps = 8;
-      for (let step = 1; step <= hop1Steps; step++) {
-        const u = step / hop1Steps;
-        const arc = Math.sin(Math.PI * u) ** .88;
-        const bx = endX + (hopEndX1 - endX) * u;
-        const by = endY + (hopEndY1 - endY) * u - hopHeight1 * arc;
-        const br = rotation + hopSpin1 * u;
-        const bs = 1 + .05 * arc;
+      for (let step = 1; step <= steps; step++) {
+        const u = step / steps;
+        // Crisp ballistic parabola (4u(1-u)) with progressive powder fade-out across the arc.
+        const arc = 4 * u * (1 - u);
+        const bx = endX + (hopEndX - endX) * u;
+        const by = endY + (hopEndY - endY) * u - hopHeight * arc + diameter * .18 * u * u;
+        const br = rotation + hopSpin * u;
+        const bs = 1 - .36 * (u ** 1.35);
+        const op = step === steps ? 0 : +(1 - u ** 1.65).toFixed(3);
         bounceFrames.push({
-          offset: +(u * .56).toFixed(3),
+          offset: +u.toFixed(3),
           transform: `translate3d(${bx.toFixed(2)}px,${by.toFixed(2)}px,0) rotate(${br.toFixed(1)}deg) scale(${bs.toFixed(3)})`,
-          opacity: 1,
+          opacity: op,
         });
       }
-      const hop2Steps = 5;
-      for (let step = 1; step <= hop2Steps; step++) {
-        const u = step / hop2Steps;
-        const arc = Math.sin(Math.PI * u) ** .90;
-        const bx = hopEndX1 + (hopEndX2 - hopEndX1) * u;
-        const by = hopEndY1 + (hopEndY2 - hopEndY1) * u - hopHeight2 * arc;
-        const br = rotation + hopSpin1 + hopSpin2 * u;
-        bounceFrames.push({
-          offset: +(.56 + u * .22).toFixed(3),
-          transform: `translate3d(${bx.toFixed(2)}px,${by.toFixed(2)}px,0) rotate(${br.toFixed(1)}deg)`,
-          opacity: 1,
-        });
-      }
-      const finalRot = rotation + hopSpin1 + hopSpin2;
-      const settleFrame = (fraction: number, scale: number) =>
-        `translate3d(${(hopEndX2 + (hopEndX2 - hopEndX1) * .12 * fraction).toFixed(2)}px,${(hopEndY2 + diameter * .34 * fraction).toFixed(2)}px,0) rotate(${(finalRot + hopSpin2 * .2 * fraction).toFixed(1)}deg) scale(${scale})`;
-      bounceFrames.push(
-        { offset: .89, transform: settleFrame(.65, .88), opacity: .64, easing: "ease-out" },
-        { transform: settleFrame(1, .68), opacity: 0 },
-      );
-      const bounceDuration = Math.round(1150 + hopHeight1 * 18 + diameter * 8);
+      const bounceDuration = Math.round(470 + hopHeight * 14 + baseDiameter * 4);
       animate(flake, bounceFrames, bounceDuration, () => {
-        deposit(hopContact2, diameter, .45);
         settling.delete(flake);
-        fall(index, random(0, Math.max(1, layer.clientWidth - diameter)), -diameter, random(-28, 28), true);
+        const nextDiam = baseDiameter * scale;
+        fall(index, random(0, Math.max(1, layer.clientWidth - nextDiam)), -nextDiam, random(-24, 24), true);
       });
     });
   };
-  particles.forEach((_, index) => fall(
-    index,
-    random(0, Math.max(0, layer.clientWidth - crystals[index].diameter)),
-    random(-crystals[index].diameter, layer.clientHeight * .94),
-  ));
+
+  const launchAll = () => {
+    const w = Math.max(1, layer.clientWidth);
+    const h = Math.max(1, layer.clientHeight);
+    settling.clear();
+    particles.forEach((flake, index) => {
+      flake.style?.removeProperty?.("transform");
+      const diam = crystals[index].diameter * scale;
+      fall(index, random(0, Math.max(0, w - diam)), random(-diam, h * .94));
+    });
+  };
+  launchAll();
 
   const release = () => {
     if (!drag) return;
@@ -371,8 +431,37 @@ export function startSnowfall(
     particles[index].style.removeProperty("transform");
     fall(index, x, y, angle);
   };
+
+  // Fade snowflakes smoothly while container dimensions change, rescale and fade back in once settled.
+  const handleResize = () => {
+    const nextW = layer.clientWidth;
+    const nextH = layer.clientHeight;
+    if (nextW <= 0 || nextH <= 0) return;
+    if (Math.abs(nextW - currentWidth) < 4 && Math.abs(nextH - currentHeight) < 4) return;
+    currentWidth = nextW;
+    currentHeight = nextH;
+    release();
+    layer.toggleAttribute("data-snow-resizing", true);
+    if (resizeTimer !== undefined) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeTimer = undefined;
+      scale = snowfieldScale(layer.clientWidth, layer.clientHeight);
+      applyScale();
+      remapBank(layer.clientWidth);
+      launchAll();
+      layer.toggleAttribute("data-snow-resizing", false);
+    }, 280);
+  };
+  let resizeObserver: ResizeObserver | undefined;
+  if (typeof view.ResizeObserver === "function") {
+    resizeObserver = new view.ResizeObserver(handleResize);
+    resizeObserver.observe(layer);
+  } else {
+    view.addEventListener("resize", handleResize);
+  }
+
   const press = ({ clientX, clientY, pointerId }: SnowPointer) => {
-    if (paused || doc.hidden || drag) return;
+    if (paused || doc.hidden || drag || layer.hasAttribute?.("data-snow-resizing")) return;
     for (let index = particles.length - 1; index >= 0; index--) {
       const flake = particles[index];
       if (settling.has(flake)) continue;
@@ -434,6 +523,10 @@ export function startSnowfall(
     doc.addEventListener("pointercancel", end, { passive: true });
   }
   const stop = () => {
+    if (resizeTimer !== undefined) clearTimeout(resizeTimer);
+    if (resizeObserver) resizeObserver.disconnect();
+    else view.removeEventListener("resize", handleResize);
+    layer.toggleAttribute("data-snow-resizing", false);
     doc.removeEventListener("visibilitychange", syncVisibility);
     view.removeEventListener("blur", release);
     unlisten();
@@ -457,7 +550,7 @@ function buildCornerFrost(
   seed: number, density: number,
 ) {
   const rand = seeded(seed);
-  const w = 240, h = 150;
+  const w = 260, h = 156;
   const root = svg("svg", {
     class: `platform-frost platform-frost-${corner}`,
     viewBox: `0 0 ${w} ${h}`,
@@ -468,16 +561,16 @@ function buildCornerFrost(
   const mistId = `${prefix}-${corner}-mist`;
   const maskGradId = `${prefix}-${corner}-fade`;
 
-  // Wide elliptical fade ensures frosted glass mist & needles dissolve organically with zero hard edges.
+  // Smooth elliptical falloff prevents any visible bounding-box cutoff.
   const fade = svg("radialGradient", {
     id: maskGradId, gradientUnits: "userSpaceOnUse",
-    cx: 0, cy: 0, r: 225, fx: 0, fy: 0,
-    gradientTransform: "scale(1 0.66)",
+    cx: 0, cy: 0, r: 248, fx: 0, fy: 0,
+    gradientTransform: "scale(1 0.62)",
   });
   fade.append(
     svg("stop", { offset: "0%", "stop-color": "#fff", "stop-opacity": 1 }),
-    svg("stop", { offset: "38%", "stop-color": "#fff", "stop-opacity": .82 }),
-    svg("stop", { offset: "72%", "stop-color": "#fff", "stop-opacity": .26 }),
+    svg("stop", { offset: "34%", "stop-color": "#fff", "stop-opacity": .86 }),
+    svg("stop", { offset: "68%", "stop-color": "#fff", "stop-opacity": .30 }),
     svg("stop", { offset: "100%", "stop-color": "#fff", "stop-opacity": 0 }),
   );
   const mask = svg("mask", { id: maskId, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: w, height: h });
@@ -485,12 +578,12 @@ function buildCornerFrost(
 
   const mist = svg("radialGradient", {
     id: mistId, gradientUnits: "userSpaceOnUse",
-    cx: 0, cy: 0, r: 215, fx: 0, fy: 0,
-    gradientTransform: "scale(1 0.64)",
+    cx: 0, cy: 0, r: 220, fx: 0, fy: 0,
+    gradientTransform: "scale(1 0.58)",
   });
   mist.append(
     svg("stop", { class: "frost-mist-core", offset: "0%" }),
-    svg("stop", { class: "frost-mist-mid", offset: "45%" }),
+    svg("stop", { class: "frost-mist-mid", offset: "40%" }),
     svg("stop", { class: "frost-mist-edge", offset: "100%" }),
   );
   defs.append(fade, mask, mist);
@@ -503,87 +596,96 @@ function buildCornerFrost(
   const content = svg("g", { mask: `url(#${maskId})` });
   content.append(svg("rect", { x: 0, y: 0, width: w, height: h, fill: `url(#${mistId})` }));
 
-  // Slender window-frost ice needles reaching gently along the edges and radiating softly from the corner.
+  // Delicate fern-like ice dendrites: spaced neatly along the top/bottom & side edges plus a crystalline corner cluster.
   let fineNeedles = "";
   let boldNeedles = "";
-  const cornerRays = Math.round(9 * density);
-  for (let i = 0; i < cornerRays; i++) {
-    const sx = rand() * 8, sy = rand() * 8;
-    const angle = (.06 + (i + rand() * .6) / cornerRays * .84) * (Math.PI / 2);
-    const length = (38 + rand() * 58) * density;
+  const appendDendrite = (sx: number, sy: number, angle: number, length: number, bold: boolean) => {
     const ex = sx + Math.cos(angle) * length;
     const ey = sy + Math.sin(angle) * length;
     let d = `M${sx.toFixed(1)} ${sy.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
-    const pairs = 2 + Math.floor(rand() * 3);
+    const pairs = Math.max(2, Math.min(5, Math.round(length / 13)));
     for (let b = 0; b < pairs; b++) {
-      const t = .24 + (b / pairs) * .62;
+      const t = .22 + (b / pairs) * .64;
       const bx = sx + (ex - sx) * t, by = sy + (ey - sy) * t;
-      const span = length * (.20 - t * .12) * (.65 + rand() * .5);
+      const span = length * (.22 - t * .13) * (.72 + rand() * .42);
       for (const side of [-1, 1]) {
-        if (rand() < .25) continue;
-        const ba = angle + side * (.44 + rand() * .26);
-        d += `M${bx.toFixed(1)} ${by.toFixed(1)}L${(bx + Math.cos(ba) * span).toFixed(1)} ${(by + Math.sin(ba) * span).toFixed(1)}`;
+        if (rand() < .16) continue;
+        const ba = angle + side * (.52 + rand() * .20);
+        const tx = bx + Math.cos(ba) * span, ty = by + Math.sin(ba) * span;
+        d += `M${bx.toFixed(1)} ${by.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}`;
+        if (bold && span > 8.5 && rand() < .35) {
+          const mx = (bx + tx) * .55, my = (by + ty) * .55;
+          const sub = ba + side * .45;
+          d += `M${mx.toFixed(1)} ${my.toFixed(1)}L${(mx + Math.cos(sub) * span * .36).toFixed(1)} ${(my + Math.sin(sub) * span * .36).toFixed(1)}`;
+        }
       }
     }
-    if (i % 3 === 0) boldNeedles += d;
+    if (bold) boldNeedles += d;
     else fineNeedles += d;
+  };
+
+  // Corner radiating crystalline web (clean, lacy, never a heavy stick cluster).
+  const cornerRays = Math.round(8 * density);
+  for (let i = 0; i < cornerRays; i++) {
+    const sx = rand() * 5, sy = rand() * 5;
+    const angle = (.08 + (i + .25 + rand() * .45) / cornerRays * .80) * (Math.PI / 2);
+    const length = (34 + rand() * 48) * density;
+    appendDendrite(sx, sy, angle, length, i % 3 === 0);
   }
-  // Delicate crystalline frost icicles trailing inward along the horizontal & vertical edges.
-  const edgeSpurs = Math.round(14 * density);
-  for (let i = 0; i < edgeSpurs; i++) {
-    const horizontal = i < Math.round(edgeSpurs * .65);
-    const along = horizontal ? 16 + rand() * 170 : 14 + rand() * 98;
-    const falloff = Math.max(.22, 1 - along / (horizontal ? 205 : 122));
-    const sx = horizontal ? along : 0;
-    const sy = horizontal ? 0 : along;
-    const angle = horizontal ? (.34 + rand() * .34) * Math.PI : (-.06 + rand() * .34) * Math.PI;
-    const length = (16 + rand() * 38) * falloff * density;
-    const ex = sx + Math.cos(angle) * length;
-    const ey = sy + Math.sin(angle) * length;
-    let d = `M${sx.toFixed(1)} ${sy.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
-    const t = .42 + rand() * .24;
-    const bx = sx + (ex - sx) * t, by = sy + (ey - sy) * t;
-    const span = length * (.24 + rand() * .16);
-    for (const side of [-1, 1]) {
-      const ba = angle + side * (.42 + rand() * .22);
-      d += `M${bx.toFixed(1)} ${by.toFixed(1)}L${(bx + Math.cos(ba) * span).toFixed(1)} ${(by + Math.sin(ba) * span).toFixed(1)}`;
+  // Spaced slender frost icicles hanging inward along the horizontal edge (mirroring Antigravity's upper-right edge).
+  const horizCount = Math.round(8 * density);
+  for (let i = 0; i < horizCount; i++) {
+    const along = 20 + (i / Math.max(1, horizCount - 1)) * 170 + (rand() - .5) * 14;
+    const falloff = Math.max(.26, 1 - along / 225);
+    const angle = (.42 + rand() * .24) * Math.PI;
+    const length = (18 + rand() * 32) * falloff * density;
+    appendDendrite(along, 0, angle, length, i < 2);
+  }
+  // Spaced slender frost icicles reaching inward along the vertical edge.
+  const vertCount = Math.round(5 * density);
+  for (let i = 0; i < vertCount; i++) {
+    const along = 16 + (i / Math.max(1, vertCount - 1)) * 96 + (rand() - .5) * 10;
+    const falloff = Math.max(.26, 1 - along / 130);
+    const angle = (-.08 + rand() * .26) * Math.PI;
+    const length = (16 + rand() * 26) * falloff * density;
+    appendDendrite(0, along, angle, length, i === 0);
+  }
+
+  // Batched sparkling frosted-glass crystalline rime speckles (two lightweight paths, zero DOM bloat).
+  let rimeSoft = "";
+  let rimeCrisp = "";
+  const speckleCount = Math.round(390 * density);
+  for (let i = 0; i < speckleCount; i++) {
+    let gx: number, gy: number;
+    if (i < speckleCount * .60) {
+      const radial = rand() ** 1.38;
+      const theta = rand() * (Math.PI / 2);
+      gx = Math.cos(theta) * radial * w * .90;
+      gy = Math.sin(theta) * radial * h * .90;
+    } else {
+      const along = rand() ** 1.15;
+      const depth = rand() ** 2.4;
+      if (i % 3 !== 0) {
+        gx = along * w * .88;
+        gy = depth * 28;
+      } else {
+        gx = depth * 30;
+        gy = along * h * .82;
+      }
     }
-    fineNeedles += d;
+    const r = .50 + rand() ** 2 * 1.15;
+    // Tiny faceted diamond ice grain centered at (gx, gy).
+    const grain = `M${gx.toFixed(1)} ${(gy - r).toFixed(1)}l${r.toFixed(2)} ${r.toFixed(2)}-${r.toFixed(2)} ${r.toFixed(2)}-${r.toFixed(2)} -${r.toFixed(2)}Z`;
+    if (rand() < .34) rimeCrisp += grain;
+    else rimeSoft += grain;
   }
+
   content.append(
+    svg("path", { class: "frost-rime-soft", d: rimeSoft }),
+    svg("path", { class: "frost-rime-crisp", d: rimeCrisp }),
     svg("path", { class: "frost-needles-fine", d: fineNeedles }),
     svg("path", { class: "frost-needles-bold", d: boldNeedles }),
   );
-
-  // Lush powdery crystalline rime stipple concentrated near the corner and along edges, matching frosted glass.
-  const grains = svg("g", { class: "frost-rime" });
-  const speckleCount = Math.round(210 * density);
-  for (let i = 0; i < speckleCount; i++) {
-    let gx: number, gy: number, dist: number;
-    if (i < speckleCount * .68) {
-      const radial = rand() ** 1.45;
-      const theta = rand() * (Math.PI / 2);
-      gx = Math.cos(theta) * radial * w * .92;
-      gy = Math.sin(theta) * radial * h * .92;
-      dist = radial;
-    } else {
-      // Extra powdery rime dusting hugging the edge rim.
-      const along = rand() ** 1.3;
-      const depth = rand() ** 2.1;
-      if (i % 3 !== 0) {
-        gx = along * w * .88;
-        gy = depth * 36;
-      } else {
-        gx = depth * 38;
-        gy = along * h * .84;
-      }
-      dist = Math.min(1, Math.hypot(gx / w, gy / h));
-    }
-    const r = .42 + rand() ** 1.8 * 1.15;
-    const op = (.16 + (1 - dist) * .54) * (.50 + rand() * .50);
-    grains.append(svg("circle", { cx: gx.toFixed(1), cy: gy.toFixed(1), r: r.toFixed(2), opacity: op.toFixed(2) }));
-  }
-  content.append(grains);
   layer.append(content);
   root.append(layer);
   return root;
@@ -603,15 +705,23 @@ export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink) {
     return element;
   };
   const id = `fuyao-snowbank-${++snowfieldNumber}`;
-  const crystals = makeSnowfield(doc.defaultView?.innerWidth ?? host.clientWidth);
+  const viewWidth = doc.defaultView?.innerWidth || host.clientWidth;
+  const viewHeight = doc.defaultView?.innerHeight || host.clientHeight;
+  const initialScale = snowfieldScale(viewWidth, viewHeight);
+  field.style.setProperty("--snow-scale", String(initialScale));
+
+  const flakesLayer = doc.createElement("div");
+  flakesLayer.className = "platform-snow-flakes";
+  const crystals = makeSnowfield(viewWidth);
   for (const { kind, arm, diameter, ink, weight, sheen } of crystals) {
-    const crystal = svg("svg", { class: "platform-snow-crystal", viewBox: "-12 -12 24 24", width: diameter, height: diameter });
+    const size = +(diameter * initialScale).toFixed(2);
+    const crystal = svg("svg", { class: "platform-snow-crystal", viewBox: "-12 -12 24 24", width: size, height: size });
     if (kind === "dust") {
       crystal.dataset.snowDust = "";
-      if (diameter >= 5.8) crystal.dataset.near = "true";
+      if (diameter >= 6.8) crystal.dataset.near = "true";
       crystal.append(
-        svg("circle", { class: "snow-dust-halo", cx: 0, cy: 0, r: 10.6, opacity: +(ink * .34).toFixed(2) }),
-        svg("circle", { class: "snow-dust-body", cx: 0, cy: 0, r: 7.2, opacity: +(ink * .84).toFixed(2) }),
+        svg("circle", { class: "snow-dust-halo", cx: 0, cy: 0, r: 10.6, opacity: +(ink * .42).toFixed(2) }),
+        svg("circle", { class: "snow-dust-body", cx: 0, cy: 0, r: 7.6, opacity: +(ink * .92).toFixed(2) }),
         svg("circle", { class: "snow-dust-core", cx: 0, cy: 0, r: 3.4, opacity: +Math.min(1, ink * 1.05).toFixed(2) }),
       );
       if (sheen) {
@@ -622,11 +732,11 @@ export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink) {
         crystal.append(gleam);
       }
     } else {
-      if (diameter >= 15) crystal.dataset.near = "true";
+      if (diameter >= 17) crystal.dataset.near = "true";
       for (let angle = 0; angle < 360; angle += 60) {
         crystal.append(svg("path", { class: "crystal-arm", d: arm, "stroke-width": weight, opacity: ink, transform: `rotate(${angle})` }));
       }
-      crystal.append(svg("circle", { class: "snow-crystal-core", cx: 0, cy: 0, r: 1.9, opacity: +(ink * .75).toFixed(2) }));
+      crystal.append(svg("circle", { class: "snow-crystal-core", cx: 0, cy: 0, r: 2.0, opacity: +(ink * .78).toFixed(2) }));
       if (sheen) {
         const gleam = svg("g", { class: "snow-gleam", transform: `rotate(${sheen.angle})` });
         gleam.style.animationDuration = `${sheen.duration}s`;
@@ -638,7 +748,7 @@ export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink) {
         crystal.append(gleam);
       }
     }
-    field.append(crystal);
+    flakesLayer.append(crystal);
   }
   const bank = svg("svg", { class: "platform-snowbank", viewBox: `0 0 360 ${snowbankHeight}`, preserveAspectRatio: "none" });
   const defs = svg("defs", {});
@@ -648,13 +758,13 @@ export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink) {
     gradientUnits: "userSpaceOnUse",
     x1: 0,
     x2: 0,
-    y1: snowbankHeight - 12,
+    y1: snowbankHeight - 13,
     y2: snowbankHeight,
   });
   ice.append(
     svg("stop", { class: "snowbank-crest", offset: "0%" }),
-    svg("stop", { class: "snowbank-powder", offset: "48%" }),
-    svg("stop", { class: "snowbank-shade", offset: "88%" }),
+    svg("stop", { class: "snowbank-powder", offset: "38%" }),
+    svg("stop", { class: "snowbank-shade", offset: "86%" }),
     svg("stop", { class: "snowbank-base", offset: "100%" }),
   );
   defs.append(ridge, ice);
@@ -669,12 +779,12 @@ export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink) {
     crest,
   );
   const frosts = [
-    buildCornerFrost(svg, id, "top-right", 19731, 1.05),
-    buildCornerFrost(svg, id, "bottom-left", 42859, .92),
-    buildCornerFrost(svg, id, "bottom-right", 71347, .85),
-    buildCornerFrost(svg, id, "top-left", 93113, .62),
+    buildCornerFrost(svg, id, "top-right", 19731, 1.06),
+    buildCornerFrost(svg, id, "bottom-left", 42859, .95),
+    buildCornerFrost(svg, id, "bottom-right", 71347, .82),
+    buildCornerFrost(svg, id, "top-left", 93113, .72),
   ];
-  field.prepend(...frosts, bank);
+  field.append(...frosts, bank, flakesLayer);
   host.append(field);
   const motion = startSnowfall(field, ridge, crystals, sink);
   return {

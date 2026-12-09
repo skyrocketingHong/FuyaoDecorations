@@ -1,17 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { makeCrystal, makeSnowfield, mountSnowfall, snowbankHeight, startSnowfall, type SnowPointerSink } from "../src/snow.ts";
+import { makeCrystal, makeSnowfield, mountSnowfall, snowbankHeight, snowfieldScale, startSnowfall, type SnowPointerSink } from "../src/snow.ts";
 
-void test("按视口控制雪场密度，组合细腻雪尘与三种六向冰晶", t => {
+void test("按视口控制雪场密度，组合细腻雪尘与三种六向冰晶，并按画面尺寸缩放", t => {
   const narrow = makeSnowfield(390);
   const desktop = makeSnowfield(1440);
   const wide = makeSnowfield(3840);
   assert.equal(narrow.length, 36);
   assert.equal(desktop.length, 90);
   assert.equal(wide.length, 108);
-  assert.ok(desktop.some(item => item.kind === "dust"));
   assert.deepEqual(new Set(desktop.map(item => item.kind)), new Set(["dust", "needle", "dendrite", "plate"]));
+
+  assert.equal(snowfieldScale(1280, 720), 1);
+  assert.ok(snowfieldScale(390, 844) < 1);
+  assert.ok(snowfieldScale(1920, 1080) > 1.35 && snowfieldScale(1920, 1080) < 1.6);
+  assert.ok(snowfieldScale(3840, 2160) > snowfieldScale(1920, 1080));
 
   const random = t.mock.method(Math, "random", () => 0);
   const fineDust = makeCrystal("dust");
@@ -23,21 +27,22 @@ void test("按视口控制雪场密度，组合细腻雪尘与三种六向冰晶
   const largeDust = makeCrystal("dust");
 
   assert.equal(fineDust.arm, "");
-  assert.equal(fineDust.diameter, 3.2);
+  assert.equal(fineDust.diameter, 4.2);
   assert.equal(fineDust.sheen, undefined);
-  assert.ok(largeDust.diameter > 8.0 && largeDust.diameter < 8.3);
+  assert.ok(largeDust.diameter > 9.1 && largeDust.diameter < 9.5);
   assert.ok(largeDust.sheen && largeDust.sheen.delay < 0 && largeDust.sheen.delay > -largeDust.sheen.duration);
-  assert.equal(fineNeedle.diameter, 9.5);
+  assert.equal(fineNeedle.diameter, 11.5);
   assert.equal(fineNeedle.sheen, undefined);
   assert.ok(mediumDendrite.sheen && mediumDendrite.sheen.delay < 0 && mediumDendrite.sheen.delay > -mediumDendrite.sheen.duration);
   assert.ok(largePlate.sheen && largePlate.sheen.duration > 5);
   assert.ok(fineNeedle.diameter < mediumDendrite.diameter && mediumDendrite.diameter < largePlate.diameter);
-  assert.ok(largePlate.diameter > 22 && largePlate.diameter <= 23);
-  assert.ok(fineDust.bounce > 14 && largePlate.bounce >= 10);
+  assert.ok(largePlate.diameter > 24 && largePlate.diameter <= 24.5);
+  assert.ok(fineDust.bounce >= 4 && fineDust.bounce <= 12);
+  assert.ok(largePlate.bounce >= 4 && largePlate.bounce <= 11);
   assert.equal(new Set([fineNeedle.arm, mediumDendrite.arm, largePlate.arm]).size, 3);
 });
 
-void test("反复落雪形成自然起伏的浅蓝雪沿，同步更新描边轮廓且边角略厚", t => {
+void test("反复落雪形成多频自然起伏雪沿，同步更新描边轮廓且边角略厚", t => {
   t.mock.method(Math, "random", () => 0.5);
   const { window } = new JSDOM("", { pretendToBeVisual: true });
   const doc = window.document;
@@ -61,7 +66,8 @@ void test("反复落雪形成自然起伏的浅蓝雪沿，同步更新描边轮
     const initialPath = ridge.getAttribute("d")!;
     const initialPoints = Array.from(initialPath.matchAll(/Q([\d.]+) ([\d.]+)/g), ([, x, y]) => [Number(x), Number(y)]);
     const initialMiddle = Math.max(...initialPoints.filter(([x]) => x > 140 && x < 220).map(([, y]) => snowbankHeight - y));
-    assert.ok(initialMiddle > 4 && initialMiddle < 9, `initialMiddle=${initialMiddle}`);
+    const initialEdge = snowbankHeight - initialPoints[0][1];
+    assert.ok(initialMiddle > 4 && initialMiddle < 11, `initialMiddle=${initialMiddle}`);
     flakes[0].style.left = "-5%";
     flakes[1].style.left = "46%";
     for (let i = 0; i < 160; i++) {
@@ -74,8 +80,8 @@ void test("反复落雪形成自然起伏的浅蓝雪沿，同步更新描边轮
     const points = Array.from(path.matchAll(/Q([\d.]+) ([\d.]+)/g), ([, x, y]) => [Number(x), Number(y)]);
     const middle = Math.max(...points.filter(([x]) => x > 140 && x < 220).map(([, y]) => snowbankHeight - y));
     const edge = snowbankHeight - points[0][1];
-    assert.ok(middle > initialMiddle + 2 && middle < 13.5, `middle=${middle}, initial=${initialMiddle}`);
-    assert.ok(edge > middle && edge < 16, `edge=${edge}, middle=${middle}`);
+    assert.ok(middle > initialMiddle + 1.2 && middle < 16, `middle=${middle}, initial=${initialMiddle}`);
+    assert.ok(edge > initialEdge + 1.2 && edge < 16.5, `edge=${edge}, initialEdge=${initialEdge}`);
     // 未落雪区域保持初始薄雪沿不变
     assert.ok(points.every(([x, y], index) => x < 42 || (x > 140 && x < 220) || Math.abs(y - initialPoints[index][1]) < 0.01));
   } finally {
@@ -84,16 +90,18 @@ void test("反复落雪形成自然起伏的浅蓝雪沿，同步更新描边轮
   }
 });
 
-void test("挂载雪场包含雪尘、冰晶、雪沿描边与四角冰晶霜花", () => {
+void test("挂载雪场包含独立雪花容器、雪尘、冰晶、雪沿描边与四角结晶霜花", () => {
   const { window } = new JSDOM("<main></main>", { pretendToBeVisual: true });
   const host = window.document.querySelector("main")!;
   const handle = mountSnowfall(host);
   try {
+    assert.ok(host.querySelector(".platform-snow-flakes"));
     assert.ok(host.querySelectorAll(".platform-snow-crystal[data-snow-dust]").length > 0);
     assert.ok(host.querySelectorAll(".platform-snow-crystal:not([data-snow-dust])").length > 0);
     assert.ok(host.querySelector(".platform-snowbank-ridge"));
     assert.ok(host.querySelector(".platform-snowbank-crest"));
     assert.equal(host.querySelectorAll(".platform-frost").length, 4);
+    assert.equal(host.querySelectorAll(".platform-frost .frost-rime-crisp").length, 4);
   } finally {
     handle.destroy();
     window.close();
@@ -109,10 +117,13 @@ class Events {
 
 class Particle {
   control = false;
+  attrs = new Map<string, string>();
   style = { transform: "", removeProperty: () => { this.style.transform = ""; } };
-  animations: { frames: Keyframe[]; cancelled: boolean; onfinish: (() => void) | null; cancel(): void }[] = [];
-  animate(frames: Keyframe[]) {
-    const animation = { frames, cancelled: false, onfinish: null, cancel() { this.cancelled = true; } };
+  animations: { frames: Keyframe[]; duration: number; cancelled: boolean; onfinish: (() => void) | null; cancel(): void }[] = [];
+  setAttribute(name: string, value: string) { this.attrs.set(name, value); }
+  animate(frames: Keyframe[], options?: KeyframeAnimationOptions) {
+    const duration = typeof options === "number" ? options : Number(options?.duration ?? 0);
+    const animation = { frames, duration, cancelled: false, onfinish: null, cancel() { this.cancelled = true; } };
     this.animations.push(animation);
     return animation;
   }
@@ -126,14 +137,21 @@ function parseY(transform: unknown) {
   return Number(match[1]);
 }
 
-void test("雪花仅响应空白处的鼠标拖动，触底后先弹起再回落融入积雪", () => {
+void test("雪花仅响应空白处鼠标拖动；触底部分低弹渐隐、其余直接融入积雪", t => {
+  const rand = t.mock.method(Math, "random", () => 0.2);
   const view = Object.assign(new Events(), {
     Element: Particle, getComputedStyle: () => ({ transform: "" }),
     DOMMatrixReadOnly: class { a = 1; b = 0; e = 50; f = 40; },
   });
   const doc = Object.assign(new Events(), { defaultView: view });
   const particle = new Particle();
-  const surface = { toggleAttribute() {}, ownerDocument: doc, clientWidth: 500, clientHeight: 400, querySelectorAll: () => [particle] };
+  const attrs = new Set<string>();
+  const surface = {
+    toggleAttribute(name: string, force?: boolean) { if (force === false) attrs.delete(name); else attrs.add(name); },
+    hasAttribute(name: string) { return attrs.has(name); },
+    style: { setProperty() {} },
+    ownerDocument: doc, clientWidth: 1280, clientHeight: 720, querySelectorAll: () => [particle],
+  };
   let bank = "";
   const ridge = { setAttribute(_: string, value: string) { bank = value; } };
   const stop = startSnowfall(surface as unknown as HTMLDivElement, ridge as unknown as SVGPathElement, [makeCrystal("dendrite")])!.stop;
@@ -150,30 +168,66 @@ void test("雪花仅响应空白处的鼠标拖动，触底后先弹起再回落
     assert.match(particle.style.transform, /translate3d\(220px,100px,0\)/);
     doc.emit("pointerup", pointer);
     assert.match(String(particle.animations[1].frames[0].transform), /translate3d\(220\.00px,100\.00px,0\)/);
+    // 命中弹跳分支（random=0.2 < 0.38）：低高度快速抛物线弹起并在弧线中渐隐
     particle.animations[1].onfinish!();
     assert.match(bank, /^M0 28 V/);
-    const ridgePoints = Array.from(bank.matchAll(/Q([\d.]+) ([\d.]+)/g), ([, x, y]) => [Number(x), Number(y)]);
-    assert.ok(ridgePoints.some(([x, y]) => x > 110 && x < 220 && y < snowbankHeight));
-    const settle = particle.animations[2];
-    assert.equal(settle.frames[0].transform, particle.animations[1].frames.at(-1)?.transform);
-    assert.equal(settle.frames[0].opacity, 1);
-    assert.equal(settle.frames.at(-1)?.opacity, 0);
-    // 验证触底后先向上弹起（Y 减小），再回落到雪沿并最终沉入消散
-    const touchdownY = parseY(settle.frames[0].transform);
-    const bounceYs = settle.frames.map(frame => parseY(frame.transform));
-    const apexY = Math.min(...bounceYs);
-    const apexIndex = bounceYs.indexOf(apexY);
-    assert.ok(apexY < touchdownY - 8, `expected upward bounce: apex=${apexY}, touchdown=${touchdownY}`);
-    assert.ok(apexIndex > 0 && apexIndex < bounceYs.length - 2);
-    assert.ok(bounceYs[bounceYs.length - 1] > apexY + 8, "expected fall back down after bounce apex");
+    const bounce = particle.animations[2];
+    assert.equal(bounce.frames[0].transform, particle.animations[1].frames.at(-1)?.transform);
+    assert.equal(bounce.frames[0].opacity, 1);
+    assert.equal(bounce.frames.at(-1)?.opacity, 0);
+    const touchdownY = parseY(bounce.frames[0].transform);
+    const bounceYs = bounce.frames.map(frame => parseY(frame.transform));
+    const lift = touchdownY - Math.min(...bounceYs);
+    assert.ok(lift >= 3 && lift <= 12, `expected low bounce height 3..12px, got ${lift}`);
+    assert.ok(bounce.duration >= 450 && bounce.duration <= 850, `duration=${bounce.duration}`);
     doc.emit("pointerdown", pointer);
-    assert.equal(settle.cancelled, false);
-    settle.onfinish!();
+    assert.equal(bounce.cancelled, false);
+    bounce.onfinish!();
     assert.equal(particle.animations.length, 4);
+
+    // 未命中弹跳分支（random=0.8 >= 0.38）：触底后不向上弹起，直接柔和沉入消散
+    rand.mock.mockImplementation(() => 0.8);
+    particle.animations[3].onfinish!();
+    const directSettle = particle.animations[4];
+    const settleStartY = parseY(directSettle.frames[0].transform);
+    assert.ok(directSettle.frames.every(frame => parseY(frame.transform) >= settleStartY - 0.01));
+    assert.equal(directSettle.frames.at(-1)?.opacity, 0);
   } finally { stop(); }
-  assert.equal(particle.animations[2].cancelled, true);
-  assert.equal(particle.animations[3].cancelled, true);
-  assert.equal(particle.animations[3].onfinish, null);
+  assert.equal(particle.animations[4].cancelled, true);
+  assert.equal(particle.animations[4].onfinish, null);
+  assert.equal(doc.listeners.size + view.listeners.size, 0);
+});
+
+void test("视口尺寸变动时渐隐雪花，稳定后按新尺寸缩放并渐出", async () => {
+  const view = Object.assign(new Events(), {
+    Element: Particle, getComputedStyle: () => ({ transform: "" }),
+    DOMMatrixReadOnly: class { a = 1; b = 0; e = 50; f = 40; },
+  });
+  const doc = Object.assign(new Events(), { defaultView: view });
+  const particle = new Particle();
+  const attrs = new Set<string>();
+  const cssVars = new Map<string, string>();
+  const surface = {
+    toggleAttribute(name: string, force?: boolean) { if (force === false) attrs.delete(name); else attrs.add(name); },
+    hasAttribute(name: string) { return attrs.has(name); },
+    style: { setProperty(name: string, value: string) { cssVars.set(name, value); } },
+    ownerDocument: doc, clientWidth: 1280, clientHeight: 720, querySelectorAll: () => [particle],
+  };
+  const crystal = makeCrystal("dendrite");
+  const stop = startSnowfall(surface as unknown as HTMLDivElement, { setAttribute() {} } as unknown as SVGPathElement, [crystal])!.stop;
+  try {
+    const initialWidth = Number(particle.attrs.get("width"));
+    assert.equal(cssVars.get("--snow-scale"), "1");
+    assert.equal(attrs.has("data-snow-resizing"), false);
+    surface.clientWidth = 1920;
+    surface.clientHeight = 1080;
+    view.emit("resize", {});
+    assert.equal(attrs.has("data-snow-resizing"), true);
+    await new Promise(resolve => setTimeout(resolve, 340));
+    assert.equal(attrs.has("data-snow-resizing"), false);
+    assert.ok(Number(cssVars.get("--snow-scale")) > 1.35);
+    assert.ok(Number(particle.attrs.get("width")) > initialWidth * 1.3);
+  } finally { stop(); }
   assert.equal(doc.listeners.size + view.listeners.size, 0);
 });
 
@@ -184,7 +238,7 @@ void test("宿主自行过滤指针时不再监听文档，拖动、松手和取
   });
   const doc = Object.assign(new Events(), { defaultView: view });
   const particle = new Particle();
-  const surface = { toggleAttribute() {}, ownerDocument: doc, clientWidth: 500, clientHeight: 400, querySelectorAll: () => [particle] };
+  const surface = { toggleAttribute() {}, style: { setProperty() {} }, ownerDocument: doc, clientWidth: 500, clientHeight: 400, querySelectorAll: () => [particle] };
   const sink: SnowPointerSink = {};
   const motion = startSnowfall(surface as unknown as HTMLDivElement, { setAttribute() {} } as unknown as SVGPathElement, [makeCrystal("plate")], sink)!;
   try {
