@@ -156,6 +156,7 @@ test("transparent PNG decorations wire layered motion plates while preserving SV
   const lantern = mountDecoration(host, "lantern-court");
   const chunfen = mountDecoration(host, "solar-chunfen");
   const lichun = mountDecoration(host, "solar-lichun");
+  const liqiu = mountDecoration(host, "solar-liqiu");
   try {
     const santaImg = host.querySelector('[data-fuyao-effect="santa-flight"] .decoration-illustration');
     assert.match(santaImg.getAttribute("src"), /santa-flight\.png\?no-inline$/);
@@ -175,9 +176,16 @@ test("transparent PNG decorations wire layered motion plates while preserving SV
     assert.equal(chunfenScene.querySelector("[hidden]"), null);
 
     const lichunScene = host.querySelector('[data-fuyao-effect="solar-lichun"] .solar-term-scene');
-    assert.match(lichunScene.querySelector(".term-base").getAttribute("src"), /#svgView\(viewBox\(360,0,360,155\)\)$/);
-    assert.match(lichunScene.querySelector(".term-detail").getAttribute("src"), /#svgView\(viewBox\(720,0,360,155\)\)$/);
+    assert.equal(lichunScene.hasAttribute("data-term-views"), true);
+    assert.match(lichunScene.querySelector(".term-still").getAttribute("src"), /solar-lichun\.png\?no-inline$/);
+    assert.match(lichunScene.querySelector(".term-base").getAttribute("src"), /solar-lichun-base\.png\?no-inline$/);
+    assert.match(lichunScene.querySelector(".term-detail").getAttribute("src"), /solar-lichun-detail\.png\?no-inline$/);
     assert.equal(lichunScene.querySelector("[hidden]"), null);
+
+    const liqiuScene = host.querySelector('[data-fuyao-effect="solar-liqiu"] .solar-term-scene');
+    assert.match(liqiuScene.querySelector(".term-base").getAttribute("src"), /#svgView\(viewBox\(360,0,360,155\)\)$/);
+    assert.match(liqiuScene.querySelector(".term-detail").getAttribute("src"), /#svgView\(viewBox\(720,0,360,155\)\)$/);
+    assert.equal(liqiuScene.querySelector("[hidden]"), null);
 
     const pond = mountDecoration(host, "summer-pond");
     try {
@@ -186,6 +194,7 @@ test("transparent PNG decorations wire layered motion plates while preserving SV
       pond.destroy();
     }
   } finally {
+    liqiu.destroy();
     lichun.destroy();
     chunfen.destroy();
     lantern.destroy();

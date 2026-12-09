@@ -4,7 +4,7 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-term-views] .decoration-illustration { display: none; }
   [data-term-views] :is(.term-base, .term-detail) { display: block; }
-  .term-detail { transform-origin: 59.17% 42.58%;
+  .term-detail { transform-origin: 12.01% 27.27%;
   animation: term-flutter 5.4s ease-in-out -1.9s infinite; }
 }
 @keyframes term-flutter {
