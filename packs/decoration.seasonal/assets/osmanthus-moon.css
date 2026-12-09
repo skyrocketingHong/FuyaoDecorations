@@ -1,4 +1,5 @@
 .decoration-illustration,
+.holiday-base,
 .decoration-detail {
   position: fixed;
   top: 0;
@@ -9,14 +10,10 @@
 
 /* Loose osmanthus blossoms below the flowering bough. */
 @media (prefers-reduced-motion: no-preference) {
-  body:has(.decoration-detail) { --detail-window: 81.54% 43.09%, 93.85% 43.09%, 93.85% 60.77%, 81.54% 60.77%, 81.54% 43.09%; }
-  body:has(.decoration-detail) .decoration-illustration {
-    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
-  }
+  [data-holiday-layers] .decoration-illustration { display: none; }
+  [data-holiday-layers] :is(.holiday-base, .decoration-detail) { display: block; }
   .decoration-detail {
-    display: block;
-    clip-path: polygon(var(--detail-window));
-    transform-origin: 87.31% 51.38%;
+    transform-origin: 77.94% 68.57%;
     animation: osmanthus-fall 9.1s ease-in-out infinite;
   }
   @keyframes osmanthus-fall {

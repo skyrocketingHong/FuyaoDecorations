@@ -1,5 +1,5 @@
 import { hasDecoration, supportsReducedMotion } from "./catalog.js";
-import { artworkURL } from "./pack-data.js";
+import { artworkLayers, artworkURL, type ArtworkLayers } from "./pack-data.js";
 import { startFireworks } from "./fireworks.js";
 import { allocateDecorationCorners, isOppositeDecorationSide, preferredDecorationCorner, shouldMirrorDecoration, type DecorationCorner } from "./placement.js";
 import { createSeasonalScene, isSeasonalEffect } from "./seasonal.js";
@@ -56,7 +56,7 @@ function registerCornerLayer(doc: Document, layer: CornerLayer) {
   };
 }
 
-function illustration(doc: Document, id: string, src: string) {
+function illustration(doc: Document, id: string, src: string, layers?: ArtworkLayers) {
   if (isSeasonalEffect(id)) return createSeasonalScene(doc, id, src);
   const scene = doc.createElement("div");
   const image = (name: string, url: string, hidden = false) => {
@@ -70,17 +70,30 @@ function illustration(doc: Document, id: string, src: string) {
   };
   if (id.startsWith("solar-")) {
     scene.className = "solar-term-scene";
-    scene.dataset.termViews = "";
     image("term-still decoration-illustration", src);
-    image("term-base", `${src}#svgView(viewBox(360,0,360,155))`, true);
-    image("term-detail", `${src}#svgView(viewBox(720,0,360,155))`, true);
+    if (layers) {
+      scene.dataset.termViews = "";
+      image("term-base", layers.base, true);
+      image("term-detail", layers.detail, true);
+    } else if (!/\.png(?:$|[?#])/i.test(src)) {
+      scene.dataset.termViews = "";
+      image("term-base", `${src}#svgView(viewBox(360,0,360,155))`, true);
+      image("term-detail", `${src}#svgView(viewBox(720,0,360,155))`, true);
+    }
   } else if (id === "santa-flight") {
     scene.className = "santa-flight";
     image("decoration-illustration", src);
   } else {
     scene.className = "holiday-scene";
-    image("decoration-illustration", src);
-    if (id !== "fireworks") image("holiday-detail decoration-detail", src, true);
+    if (layers) {
+      scene.dataset.holidayLayers = "";
+      image("holiday-still decoration-illustration", src);
+      image("holiday-base", layers.base, true);
+      image("holiday-detail decoration-detail", layers.detail, true);
+    } else {
+      image("decoration-illustration", src);
+      if (id !== "fireworks") image("holiday-detail decoration-detail", src, true);
+    }
   }
   return scene;
 }
@@ -133,7 +146,8 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
         if (fireworks) motion = { setPaused: fireworks.pause, destroy: fireworks.stop };
       }
       const url = options.assetUrl ?? artworkURL(id);
-      if (url) scene.append(illustration(doc, id, url));
+      const layers = options.assetUrl ? undefined : artworkLayers(id);
+      if (url) scene.append(illustration(doc, id, url, layers));
     }
     display();
   }

@@ -1,4 +1,5 @@
 .decoration-illustration,
+.holiday-base,
 .decoration-detail {
   position: fixed;
   bottom: 0;
@@ -9,14 +10,10 @@
 
 /* The western cloud moves past the gate while the roofs stay still. */
 @media (prefers-reduced-motion: no-preference) {
-  body:has(.decoration-detail) { --detail-window: 1.95% 21.19%, 28.25% 21.19%, 28.25% 38.41%, 1.95% 38.41%, 1.95% 21.19%; }
-  body:has(.decoration-detail) .decoration-illustration {
-    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
-  }
+  [data-holiday-layers] .decoration-illustration { display: none; }
+  [data-holiday-layers] :is(.holiday-base, .decoration-detail) { display: block; }
   .decoration-detail {
-    display: block;
-    clip-path: polygon(var(--detail-window));
-    transform-origin: 14.61% 32.45%;
+    transform-origin: 11.12% 35.03%;
     animation: cloud-passing 17.4s ease-in-out infinite;
   }
   @keyframes cloud-passing {

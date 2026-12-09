@@ -61,10 +61,10 @@
 @media (forced-colors: none) {
   :root:has(.fuyao-decoration[data-fuyao-effect="memorial-day"]:not([hidden], [data-paused])) { filter: grayscale(1); }
 }
-.fuyao-decoration[data-reduced] :is(.holiday-detail, .term-base, .term-detail, .pond-base, .pond-ripples, .pond-leaves, .pond-flowers, .pond-splash, .pond-splash-return, .pond-frog, .pond-frog-air, .pond-flight) {
+.fuyao-decoration[data-reduced] :is(.holiday-base, .holiday-detail, .term-base, .term-detail, .pond-base, .pond-ripples, .pond-leaves, .pond-flowers, .pond-splash, .pond-splash-return, .pond-frog, .pond-frog-air, .pond-flight) {
   display: none !important;
 }
-.fuyao-decoration[data-reduced] :is(.term-still, .pond-still) { display: block !important; }
+.fuyao-decoration[data-reduced] :is(.holiday-still, .term-still, .pond-still) { display: block !important; }
 .fuyao-decoration[data-reduced] .holiday-scene .decoration-illustration { clip-path: none !important; }
 @media (forced-colors: active) {
   .fuyao-decoration { display: none; }

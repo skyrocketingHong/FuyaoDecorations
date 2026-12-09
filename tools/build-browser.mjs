@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -32,7 +33,11 @@ export async function buildBrowser(directory, version) {
     const destination = join(directory, assets);
     await mkdir(destination, { recursive: true });
     for (const effect of effects) {
-      if (effect.illustration) await cp(source(`${assets}/${effect.id}.svg`), join(destination, `${effect.id}.svg`));
+      if (!effect.illustration) continue;
+      for (const suffix of [".png", "-base.png", "-detail.png", ".svg"]) {
+        const file = `${effect.id}${suffix}`;
+        if (existsSync(source(`${assets}/${file}`))) await cp(source(`${assets}/${file}`), join(destination, file));
+      }
     }
   }
   await cp(source("NOTICE.md"), join(directory, "NOTICE.md"));

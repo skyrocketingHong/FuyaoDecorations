@@ -16,7 +16,14 @@ test("standalone npm tarball includes the full signed-pack source layout and cal
     assert.ok(files.has(location + "decorations.json"));
     for (const effect of effects) {
       assert.ok(files.has(location + effect.id + ".css"));
-      if (effect.illustration) assert.ok(files.has(location + effect.id + ".svg"));
+      if (effect.illustration) {
+        const hasPng = files.has(location + effect.id + ".png");
+        const hasSvg = files.has(location + effect.id + ".svg");
+        assert.notEqual(hasPng, hasSvg, effect.id);
+        const hasBase = files.has(location + effect.id + "-base.png");
+        const hasDetail = files.has(location + effect.id + "-detail.png");
+        assert.equal(hasBase, hasDetail, effect.id);
+      }
       // Only an effect that declares a script ships a frame entry.
       if (effect.script) assert.ok(files.has(`dist/frames/${effect.id}.js`), effect.id);
     }

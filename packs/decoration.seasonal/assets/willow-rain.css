@@ -1,4 +1,5 @@
 .decoration-illustration,
+.holiday-base,
 .decoration-detail {
   position: fixed;
   top: 0;
@@ -9,14 +10,10 @@
 
 /* A swallow glides beneath the willow fronds. */
 @media (prefers-reduced-motion: no-preference) {
-  body:has(.decoration-detail) { --detail-window: 0.77% 44.94%, 21.54% 44.94%, 21.54% 76.97%, 0.77% 76.97%, 0.77% 44.94%; }
-  body:has(.decoration-detail) .decoration-illustration {
-    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
-  }
+  [data-holiday-layers] .decoration-illustration { display: none; }
+  [data-holiday-layers] :is(.holiday-base, .decoration-detail) { display: block; }
   .decoration-detail {
-    display: block;
-    clip-path: polygon(var(--detail-window));
-    transform-origin: 11.15% 60.67%;
+    transform-origin: 14.85% 76.33%;
     animation: swallow-glide 9.7s ease-in-out infinite;
   }
   @keyframes swallow-glide {

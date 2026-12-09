@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>Seasonal decoration layers, festival artwork and a monthly schedule calendar for browser applications.</p>
-  <img alt="npm package version 27.1.1" src="https://img.shields.io/badge/version-27.1.1-blue">
+  <img alt="npm package version 27.1.2" src="https://img.shields.io/badge/version-27.1.2-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -16,7 +16,7 @@ npm ci
 npm test
 npm pack
 # Run in the consuming application after copying the package.
-npm install --save-exact ./vendor/fuyao-decorations-27.1.1.tgz
+npm install --save-exact ./vendor/fuyao-decorations-27.1.2.tgz
 ```
 
 ```ts
@@ -54,9 +54,9 @@ Run `npm run build:browser` to create `browser-dist/<version>/`, containing the 
 
 ```sh
 # Run as the operator who owns the trusted serving directory.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.1
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.2
 # On rollback, point to a complete release already installed in versions/.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.1
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.2
 ```
 
 The publisher verifies file checksums and atomically replaces `current.json`; a version already installed can only be activated again with identical contents. Serve the pointer with `Cache-Control: no-store` and versioned files with immutable caching. Hosts read `current.json` once per document, then load `versions/<version>/index.js` and `versions/<version>/style.css` before enabling the release. Keep prior versions available for open pages and rollback. FuyaoManager uses its bundled package as a fallback. Serve releases from an operator-owned directory outside website builds and user uploads.
@@ -95,4 +95,4 @@ The month grid counts distinct effects scheduled on each date. The selected date
 
 After changing solar term source drawings, run `npm run generate:solar`. Run `npm test` before packaging. Use the same npm tarball for bundled consumers and build an independent release from the same source version for compatible browser hosts. Robot Platform reads the pack assets and the frame entries to build its signed decoration archives.
 
-The package uses standard DOM APIs with no React or Svelte dependency. It includes 40 effects, 46 presets and 38 SVG illustrations. The applications own their settings UI, persistence and authorization. [Attribution and dependencies](NOTICE.md)
+The package uses standard DOM APIs with no React or Svelte dependency. It includes 40 effects, 46 presets and 38 illustrations (transparent PNGs and SVGs). The applications own their settings UI, persistence and authorization. [Attribution and dependencies](NOTICE.md)

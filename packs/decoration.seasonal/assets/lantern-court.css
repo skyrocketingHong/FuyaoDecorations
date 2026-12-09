@@ -1,4 +1,5 @@
 .decoration-illustration,
+.holiday-base,
 .decoration-detail {
   position: fixed;
   top: 0;
@@ -9,14 +10,10 @@
 
 /* The large silk lantern pivots beneath its cord. */
 @media (prefers-reduced-motion: no-preference) {
-  body:has(.decoration-detail) { --detail-window: 7.14% 18.33%, 48.81% 18.33%, 48.81% 87.78%, 7.14% 87.78%, 7.14% 18.33%; }
-  body:has(.decoration-detail) .decoration-illustration {
-    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--detail-window), 0 0);
-  }
+  [data-holiday-layers] .decoration-illustration { display: none; }
+  [data-holiday-layers] :is(.holiday-base, .decoration-detail) { display: block; }
   .decoration-detail {
-    display: block;
-    clip-path: polygon(var(--detail-window));
-    transform-origin: 26.19% 18.89%;
+    transform-origin: 17.3% 17.2%;
     animation: silk-pendulum 9.4s ease-in-out infinite;
   }
   @keyframes silk-pendulum {

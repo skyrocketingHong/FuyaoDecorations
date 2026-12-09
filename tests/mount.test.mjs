@@ -148,3 +148,38 @@ test("the shared allocator preserves still-valid assignments and respects host c
   ], previous);
   assert.deepEqual(result, new Map([["original", "bottom-left"], ["new", "bottom-right"], ["restricted", "top-right"]]));
 });
+
+test("transparent PNG decorations wire layered motion plates while preserving SVG fallback scenes", () => {
+  const dom = new JSDOM("<main></main>", { pretendToBeVisual: true });
+  const host = dom.window.document.querySelector("main");
+  const santa = mountDecoration(host, "santa-flight");
+  const lantern = mountDecoration(host, "lantern-court");
+  const chunfen = mountDecoration(host, "solar-chunfen");
+  const lichun = mountDecoration(host, "solar-lichun");
+  try {
+    const santaImg = host.querySelector('[data-fuyao-effect="santa-flight"] .decoration-illustration');
+    assert.match(santaImg.getAttribute("src"), /santa-flight\.png\?no-inline$/);
+
+    const lanternScene = host.querySelector('[data-fuyao-effect="lantern-court"] .holiday-scene');
+    assert.equal(lanternScene.hasAttribute("data-holiday-layers"), true);
+    assert.match(lanternScene.querySelector(".holiday-still").getAttribute("src"), /lantern-court\.png\?no-inline$/);
+    assert.match(lanternScene.querySelector(".holiday-base").getAttribute("src"), /lantern-court-base\.png\?no-inline$/);
+    assert.match(lanternScene.querySelector(".holiday-detail").getAttribute("src"), /lantern-court-detail\.png\?no-inline$/);
+
+    const chunfenScene = host.querySelector('[data-fuyao-effect="solar-chunfen"] .solar-term-scene');
+    assert.equal(chunfenScene.hasAttribute("data-term-views"), true);
+    assert.match(chunfenScene.querySelector(".term-still").getAttribute("src"), /solar-chunfen\.png\?no-inline$/);
+    assert.match(chunfenScene.querySelector(".term-base").getAttribute("src"), /solar-chunfen-base\.png\?no-inline$/);
+    assert.match(chunfenScene.querySelector(".term-detail").getAttribute("src"), /solar-chunfen-detail\.png\?no-inline$/);
+
+    const lichunScene = host.querySelector('[data-fuyao-effect="solar-lichun"] .solar-term-scene');
+    assert.match(lichunScene.querySelector(".term-base").getAttribute("src"), /#svgView\(viewBox\(360,0,360,155\)\)$/);
+    assert.match(lichunScene.querySelector(".term-detail").getAttribute("src"), /#svgView\(viewBox\(720,0,360,155\)\)$/);
+  } finally {
+    lichun.destroy();
+    chunfen.destroy();
+    lantern.destroy();
+    santa.destroy();
+    dom.window.close();
+  }
+});

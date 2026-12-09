@@ -1,13 +1,13 @@
-// Pivots are in the artwork's 360 × 155 coordinate system.
+// Pivots are in the artwork's 360 × 155 coordinate system, or percentage coordinates for PNG artwork.
 const motions = {
   lichun: ["flight", 193, 62, 10.8],
   yushui: ["swim", 212, 112, 9.6],
   jingzhe: ["flutter", 213, 66, 5.4],
-  chunfen: ["kite", 222, 49, 7.8],
-  qingming: ["boat", 200, 116, 9.2],
-  guyu: ["flight", 208, 55, 11.3],
+  chunfen: ["kite", 14.51, 22.39, 7.8, true],
+  qingming: ["boat", 15.0, 84.84, 9.2, true],
+  guyu: ["flight", 12.57, 16.75, 11.3, true],
   lixia: ["hover", 211, 54, 5.8],
-  xiaoman: ["flutter", 191, 61, 6.4],
+  xiaoman: ["flutter", 10.76, 25.12, 6.4, true],
   mangzhong: ["step", 197, 96, 13.2],
   xiazhi: ["perch", 264, 79, 6.8],
   xiaoshu: ["firefly", 219, 65, 7.6],
@@ -103,8 +103,8 @@ const keyframes = {
 
 const width = "clamp(196px, 23vw, 398px)";
 const frames = (name) => `@keyframes term-${name} {${keyframes[name]}\n}`;
-const animation = ([name, x, y, duration]) =>
-  `transform-origin: ${(100 * x / 360).toFixed(2)}% ${(100 * y / 155).toFixed(2)}%;\n  animation: term-${name} ${duration}s ease-in-out -${(duration * .36).toFixed(1)}s infinite;`;
+const animation = ([name, x, y, duration, percent]) =>
+  `transform-origin: ${(percent ? x : 100 * x / 360).toFixed(2)}% ${(percent ? y : 100 * y / 155).toFixed(2)}%;\n  animation: term-${name} ${duration}s ease-in-out -${(duration * .36).toFixed(1)}s infinite;`;
 
 // Installed robot packs render in an isolated frame. Older hosts show the composite image.
 export function solarPackCSS(term) {

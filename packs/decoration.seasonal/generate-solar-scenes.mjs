@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { solarPackCSS } from "./solar-motion.mjs";
 import { springSummer } from "./solar-spring-summer.mjs";
 import { autumnWinter } from "./solar-autumn-winter.mjs";
@@ -30,7 +30,9 @@ ${defs}
 <g transform="translate(720 0)"><use href="#term-detail"/></g>
 </svg>
 `;
-  if (Buffer.byteLength(svg) > 16 * 1024) throw new Error(`Solar illustration exceeds the package limit: ${term}`);
-  writeFileSync(new URL(`solar-${term}.svg`, output), svg);
+  if (!existsSync(new URL(`solar-${term}.png`, output))) {
+    if (Buffer.byteLength(svg) > 16 * 1024) throw new Error(`Solar illustration exceeds the package limit: ${term}`);
+    writeFileSync(new URL(`solar-${term}.svg`, output), svg);
+  }
   writeFileSync(new URL(`solar-${term}.css`, output), solarPackCSS(term));
 }
