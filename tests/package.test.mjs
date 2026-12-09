@@ -1,15 +1,25 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "postcss";
 import { decorationPacks } from "../dist/catalog.js";
 
-test("standalone npm tarball includes the full signed-pack source layout and calendar exports", () => {
+test("standalone npm tarball includes the full signed-pack source layout and calendar exports", t => {
   const cwd = fileURLToPath(new URL("../", import.meta.url));
+  const stage = mkdtempSync(join(cwd, "dist", ".pack-test-"));
+  const archive = join(cwd, "dist", `archive${basename(stage)}.tgz`);
+  t.after(() => {
+    rmSync(stage, { recursive: true, force: true });
+    rmSync(archive, { force: true });
+  });
+  writeFileSync(join(stage, "runtime.js"), "");
+  writeFileSync(archive, "");
   const [packed] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], { cwd, encoding: "utf8" }));
   const files = new Set(packed.files.map(file => file.path));
+  assert.ok([...files].every(file => !file.endsWith(".tgz") && !file.startsWith("dist/.pack-")));
   assert.ok([...files].filter(file => file.startsWith("packs/")).every(file => file.startsWith("packs/decoration.seasonal/")));
   for (const { id, effects } of decorationPacks) {
     const location = `packs/${id}/assets/`;

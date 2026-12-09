@@ -1,6 +1,6 @@
 {
   "name": "fuyao-decorations",
-  "version": "27.1.5",
+  "version": "27.1.6",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -10,6 +10,8 @@
   },
   "files": [
     "dist",
+    "!dist/*.tgz",
+    "!dist/.pack-*/**",
     "packs/decoration.seasonal/assets",
     "README_ZH.md",
     "NOTICE.md",
@@ -67,6 +69,7 @@
     "build": "tsc -p tsconfig.json && node tools/build-resources.mjs",
     "build:browser": "npm run build && node tools/build-browser.mjs",
     "test": "npm run build && node --experimental-strip-types --test tests/*.test.*",
+    "pack": "node tools/pack-release.mjs",
     "prepack": "npm run build"
   },
   "dependencies": {

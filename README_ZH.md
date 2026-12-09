@@ -3,20 +3,20 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>适用于浏览器应用的四季动效、节庆插画和装饰排班月历。</p>
-  <img alt="npm 版本 27.1.5" src="https://img.shields.io/badge/version-27.1.5-blue">
+  <img alt="npm 版本 27.1.6" src="https://img.shields.io/badge/version-27.1.6-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
 ## 快速开始
 
-使用 Node 22.13 或更新版本构建。生成的 tarball 可以直接安装，或存入应用的依赖目录后以 `file:` 固定版本。
+使用 Node 22.13 或更新版本和 `tar` 打包。`npm run pack` 将 npm 包和独立浏览器归档写入 `dist/`，两份新包就绪后清理该目录中 FuyaoDecorations 的旧归档。将 npm 包复制到使用方，并用 `file:` 依赖固定版本。
 
 ```sh
 npm ci
 npm test
-npm pack
-# 将包复制到使用方后，在使用方目录运行
-npm install --save-exact ./vendor/fuyao-decorations-27.1.5.tgz
+npm run pack
+# 将 dist/fuyao-decorations-27.1.6.tgz 复制到使用方的 vendor 目录，再在使用方目录运行。
+npm install --save-exact ./vendor/fuyao-decorations-27.1.6.tgz
 ```
 
 ```ts
@@ -50,13 +50,13 @@ snow.destroy();
 
 ## 独立发布浏览器模块
 
-运行 `npm run build:browser` 生成 `browser-dist/<版本>/`，内含 ESM 模块、效果目录、排班、月历、样式和插画。浏览器可直接加载对应版本，宿主无需安装 npm 包或重新构建。部署时可将独立发布目录映射到同源 `/decorations/`。
+解压 `dist/fuyao-decorations-browser-<版本>.tgz`，或运行 `npm run build:browser` 在本地生成 `browser-dist/<版本>/`。版本目录内含 ESM 模块、效果目录、排班、月历、样式和插画。浏览器可直接加载对应版本，宿主无需安装 npm 包或重新构建。部署时可将独立发布目录映射到同源 `/decorations/`。
 
 ```sh
 # 以受信发布目录的运维账号执行。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.5
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.6
 # 回滚时指定 versions/ 下已安装的完整历史版本。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.5
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.6
 ```
 
 发布工具校验文件摘要并原子替换 `current.json`。重新激活已安装的同版本时，文件内容必须一致。指针使用 `Cache-Control: no-store`，版本化文件可长期缓存。宿主为每份页面文档读取一次指针，加载 `versions/<版本>/index.js` 和 `versions/<版本>/style.css` 后启用该版本。保留历史版本以供已打开的页面和回滚使用。FuyaoManager 加载失败时使用随站内置包。发布目录由运维管理，独立于网站构建目录和用户上传目录。

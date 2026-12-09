@@ -3,20 +3,20 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>Seasonal decoration layers, festival artwork and a monthly schedule calendar for browser applications.</p>
-  <img alt="npm package version 27.1.5" src="https://img.shields.io/badge/version-27.1.5-blue">
+  <img alt="npm package version 27.1.6" src="https://img.shields.io/badge/version-27.1.6-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
 ## Get started
 
-Build and pack the module with Node 22.13 or newer. Install that tarball in the application or store it in the application's dependency directory and reference it with a `file:` dependency.
+Build and pack with Node 22.13 or newer and `tar`. `npm run pack` writes the npm and standalone browser archives to `dist/` and removes older FuyaoDecorations archives there once both new files are ready. Copy the npm tarball to the consuming application and reference it with a `file:` dependency.
 
 ```sh
 npm ci
 npm test
-npm pack
-# Run in the consuming application after copying the package.
-npm install --save-exact ./vendor/fuyao-decorations-27.1.5.tgz
+npm run pack
+# Copy dist/fuyao-decorations-27.1.6.tgz to the consuming application's vendor directory, then run there.
+npm install --save-exact ./vendor/fuyao-decorations-27.1.6.tgz
 ```
 
 ```ts
@@ -50,13 +50,13 @@ The host forwards pointer positions only for a primary mouse press that starts a
 
 ## Independent browser releases
 
-Run `npm run build:browser` to create `browser-dist/<version>/`, containing the ESM runtime, catalog, scheduler, month calendar, stylesheet and artwork. The browser can import the release directly without npm or a host rebuild. A same-origin host can serve the publishing directory as `/decorations/`.
+Extract `dist/fuyao-decorations-browser-<version>.tgz` or run `npm run build:browser` to generate `browser-dist/<version>/` locally. The version directory contains the ESM runtime, catalog, scheduler, month calendar, stylesheet and artwork. The browser can import the release directly without npm or a host rebuild. A same-origin host can serve the publishing directory as `/decorations/`.
 
 ```sh
 # Run as the operator who owns the trusted serving directory.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.5
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.6
 # On rollback, point to a complete release already installed in versions/.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.5
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.6
 ```
 
 The publisher verifies file checksums and atomically replaces `current.json`; a version already installed can only be activated again with identical contents. Serve the pointer with `Cache-Control: no-store` and versioned files with immutable caching. Hosts read `current.json` once per document, then load `versions/<version>/index.js` and `versions/<version>/style.css` before enabling the release. Keep prior versions available for open pages and rollback. FuyaoManager uses its bundled package as a fallback. Serve releases from an operator-owned directory outside website builds and user uploads.
