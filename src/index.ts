@@ -57,14 +57,19 @@ function registerCornerLayer(doc: Document, layer: CornerLayer) {
 }
 
 function illustration(doc: Document, id: string, src: string, layers?: ArtworkLayers) {
-  if (isSeasonalEffect(id)) return createSeasonalScene(doc, id, src);
+  if (isSeasonalEffect(id)) {
+    const stage = createSeasonalScene(doc, id, src);
+    // Avoid HTML [hidden] on motion layers: Tailwind CSS v4 sets `[hidden] { display: none !important }`
+    // inside `@layer base`, which overrides unlayered `display: block` rules in CSS Cascade Layers.
+    for (const node of stage.querySelectorAll<HTMLElement>("[hidden]")) node.hidden = false;
+    return stage;
+  }
   const scene = doc.createElement("div");
-  const image = (name: string, url: string, hidden = false) => {
+  const image = (name: string, url: string) => {
     const img = doc.createElement("img");
     img.className = name;
     img.alt = "";
     img.draggable = false;
-    img.hidden = hidden;
     img.src = url;
     scene.append(img);
   };
@@ -73,12 +78,12 @@ function illustration(doc: Document, id: string, src: string, layers?: ArtworkLa
     image("term-still decoration-illustration", src);
     if (layers) {
       scene.dataset.termViews = "";
-      image("term-base", layers.base, true);
-      image("term-detail", layers.detail, true);
+      image("term-base", layers.base);
+      image("term-detail", layers.detail);
     } else if (!/\.png(?:$|[?#])/i.test(src)) {
       scene.dataset.termViews = "";
-      image("term-base", `${src}#svgView(viewBox(360,0,360,155))`, true);
-      image("term-detail", `${src}#svgView(viewBox(720,0,360,155))`, true);
+      image("term-base", `${src}#svgView(viewBox(360,0,360,155))`);
+      image("term-detail", `${src}#svgView(viewBox(720,0,360,155))`);
     }
   } else if (id === "santa-flight") {
     scene.className = "santa-flight";
@@ -88,11 +93,11 @@ function illustration(doc: Document, id: string, src: string, layers?: ArtworkLa
     if (layers) {
       scene.dataset.holidayLayers = "";
       image("holiday-still decoration-illustration", src);
-      image("holiday-base", layers.base, true);
-      image("holiday-detail decoration-detail", layers.detail, true);
+      image("holiday-base", layers.base);
+      image("holiday-detail decoration-detail", layers.detail);
     } else {
       image("decoration-illustration", src);
-      if (id !== "fireworks") image("holiday-detail decoration-detail", src, true);
+      if (id !== "fireworks") image("holiday-detail decoration-detail", src);
     }
   }
   return scene;
