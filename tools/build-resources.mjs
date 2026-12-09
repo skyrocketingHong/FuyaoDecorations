@@ -46,7 +46,9 @@ for (const sheet of ["snow.css", "calendar-widget.css"]) {
 await writeFile(new URL("pack-data.js", dist), `// Generated from the seasonal decoration manifest.\nexport const packs = ${JSON.stringify([{ id, effects }])};\nconst artwork = new Map([\n${assets.join(",\n")}\n]);\nexport const artworkURL = id => artwork.get(id)?.();\n`);
 
 // Frame entries ship as standalone scripts for hosts that run one effect inside an isolated frame.
-// Hosts admit at most 32 KiB of line-feed-only text that cannot close its script element.
+// Hosts admit at most 32 KiB of text that the HTML parser passes through unchanged up to the
+// closing tag they write: no control characters, no closing tag, and no comment opener followed
+// by a script opener, which keeps the appended closing tag inside the script.
 const frames = new URL("dist/frames/", root);
 await rm(frames, { recursive: true, force: true });
 for (const effect of effects.filter(effect => effect.script)) {
@@ -57,7 +59,7 @@ for (const effect of effects.filter(effect => effect.script)) {
     legalComments: "none", loader: { ".css": "text" }, logLevel: "error",
   });
   const text = await readFile(output, "utf8");
-  if (!text.length || text.length > 32 * 1024 || text.includes("\r") || text.includes("\0") || /<\/script/i.test(text)) {
+  if (!text.length || text.length > 32 * 1024 || /[\u0000-\u0008\u000b-\u001f\u007f]|<\/script|<!--[\s\S]*<script/i.test(text)) {
     throw new Error(`Invalid frame entry: ${effect.id}`);
   }
 }
