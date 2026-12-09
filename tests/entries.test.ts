@@ -24,7 +24,10 @@ void test("落雪帧内入口用绘制的雪场替换静态回退，并跟随宿
     assert.equal(doc.querySelectorAll(".decoration-item").length, 0);
     assert.ok(doc.head.querySelector("style")?.textContent?.includes(".platform-snowfield"));
     assert.ok(doc.querySelectorAll(".platform-snow-crystal").length > 0);
+    assert.ok(doc.querySelectorAll(".platform-snow-crystal[data-snow-dust]").length > 0);
     assert.ok(doc.querySelector(".platform-snowbank"));
+    assert.ok(doc.querySelector(".platform-snowbank-crest"));
+    assert.equal(doc.querySelectorAll(".platform-frost").length, 4);
     assert.equal(doc.querySelector(".platform-snowfield")?.hasAttribute("data-snow-paused"), false);
     // jsdom 没有逐帧动画，落雪走样式动画回退，暂停只切换播放状态。
     const send = (data: unknown, source: unknown = window) =>

@@ -7,7 +7,8 @@
   user-select: none;
   opacity: .60;
 }
-.fuyao-decoration:is([data-fuyao-effect="snowfall"], [data-fuyao-effect^="solar-"]) { opacity: .58; }
+.fuyao-decoration[data-fuyao-effect^="solar-"] { opacity: .58; }
+.fuyao-decoration[data-fuyao-effect="snowfall"] { opacity: 1; }
 .fuyao-decoration[hidden] { display: none; }
 .fuyao-decoration[data-paused] { visibility: hidden; opacity: 0; }
 .fuyao-decoration[data-paused] *, html[data-motion-paused="true"] .fuyao-decoration * { animation-play-state: paused !important; }
