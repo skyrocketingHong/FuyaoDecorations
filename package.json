@@ -1,6 +1,6 @@
 {
   "name": "fuyao-decorations",
-  "version": "27.1.0",
+  "version": "27.1.1",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -31,6 +31,10 @@
     "./placement": {
       "types": "./dist/placement.d.ts",
       "import": "./dist/placement.js"
+    },
+    "./frame": {
+      "types": "./dist/frame.d.ts",
+      "import": "./dist/frame.js"
     },
     "./schedule": {
       "types": "./dist/schedule.d.ts",

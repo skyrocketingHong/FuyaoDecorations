@@ -13,6 +13,8 @@ export interface DecorationEffect {
   label: string;
   illustration?: boolean;
   presentation?: "snow" | "fireworks" | "grayscale";
+  /** The effect ships a frame entry script at dist/frames/<id>.js. */
+  script?: boolean;
   presets?: readonly DecorationPreset[];
 }
 

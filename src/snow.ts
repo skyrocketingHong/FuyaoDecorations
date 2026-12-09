@@ -1,6 +1,7 @@
 const radians = Math.PI / 180;
 export const snowbankHeight = 28;
-const interactive = [
+/** Elements that keep their own pointer input. A drag never starts on them. */
+export const interactiveTargets = [
   "button", "a", "input", "textarea", "select", "label", "summary", "iframe", "canvas", "video",
   "[tabindex]:not([tabindex='-1'])", "[draggable=true]", "[contenteditable]:not([contenteditable=false])",
   ...["button", "link", "checkbox", "radio", "switch", "slider", "spinbutton", "combobox", "menuitem", "option",
@@ -60,8 +61,22 @@ function snowbankPath(levels: readonly number[]) {
   return `${path} Q360 ${finalY} 360 ${finalY} V${snowbankHeight} Z`;
 }
 
+export type SnowPointer = { clientX: number; clientY: number; pointerId: number };
+
+/**
+ * A host that filters pointer input itself provides this sink in place of the document listeners.
+ * Only mouse presses that start away from interactive targets may reach it.
+ */
+export type SnowPointerSink = {
+  press?(point: SnowPointer): void;
+  drag?(point: SnowPointer & { buttons: number }): void;
+  release?(pointerId: number): void;
+  cancel?(): void;
+};
+
 export function startSnowfall(
   layer: HTMLDivElement, ridge: SVGPathElement, crystals: readonly ReturnType<typeof makeCrystal>[],
+  sink?: SnowPointerSink,
 ) {
   const doc = layer.ownerDocument;
   const view = doc.defaultView;
@@ -195,14 +210,13 @@ export function startSnowfall(
     particles[index].style.removeProperty("transform");
     fall(index, x, y, angle);
   };
-  const down = (event: PointerEvent) => {
-    if (paused || doc.hidden || drag || event.pointerType !== "mouse" || event.button !== 0 || !event.isPrimary ||
-      !(event.target instanceof view.Element) || event.target.closest(interactive)) return;
+  const press = ({ clientX, clientY, pointerId }: SnowPointer) => {
+    if (paused || doc.hidden || drag) return;
     for (let index = particles.length - 1; index >= 0; index--) {
       const flake = particles[index];
       if (settling.has(flake)) continue;
       const box = flake.getBoundingClientRect();
-      if (box.width === 0 || event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) continue;
+      if (box.width === 0 || clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) continue;
       const transform = new view.DOMMatrixReadOnly(view.getComputedStyle(flake).transform);
       const angle = Math.atan2(transform.b, transform.a) / radians;
       const x = transform.e, y = transform.f;
@@ -213,18 +227,25 @@ export function startSnowfall(
         animation.cancel();
         animations.delete(flake);
       }
-      drag = { index, pointerId: event.pointerId, offsetX: event.clientX - x, offsetY: event.clientY - y, angle, x, y };
+      drag = { index, pointerId, offsetX: clientX - x, offsetY: clientY - y, angle, x, y };
       return;
     }
   };
-  const move = (event: PointerEvent) => {
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (!(event.buttons & 1)) { release(); return; }
-    drag.x = event.clientX - drag.offsetX;
-    drag.y = event.clientY - drag.offsetY;
+  const dragTo = ({ clientX, clientY, pointerId, buttons }: SnowPointer & { buttons: number }) => {
+    if (!drag || drag.pointerId !== pointerId) return;
+    if (!(buttons & 1)) { release(); return; }
+    drag.x = clientX - drag.offsetX;
+    drag.y = clientY - drag.offsetY;
     particles[drag.index].style.transform = `translate3d(${drag.x}px,${drag.y}px,0) rotate(${drag.angle}deg)`;
   };
-  const end = (event: PointerEvent) => { if (event.pointerId === drag?.pointerId) release(); };
+  const drop = (pointerId: number) => { if (pointerId === drag?.pointerId) release(); };
+  const down = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" || event.button !== 0 || !event.isPrimary ||
+        !(event.target instanceof view.Element) || event.target.closest(interactiveTargets)) return;
+    press(event);
+  };
+  const move = (event: PointerEvent) => dragTo(event);
+  const end = (event: PointerEvent) => drop(event.pointerId);
   const syncVisibility = () => {
     syncBank();
     if (paused || doc.hidden) release();
@@ -234,18 +255,27 @@ export function startSnowfall(
     }
   };
   doc.addEventListener("visibilitychange", syncVisibility);
-  doc.addEventListener("pointerdown", down, { passive: true });
-  doc.addEventListener("pointermove", move, { passive: true });
-  doc.addEventListener("pointerup", end, { passive: true });
-  doc.addEventListener("pointercancel", end, { passive: true });
   view.addEventListener("blur", release);
-  const stop = () => {
-    doc.removeEventListener("visibilitychange", syncVisibility);
+  // A sink replaces the document listeners: the host has already filtered the pointer input.
+  const unlisten = sink ? () => {
+    delete sink.press; delete sink.drag; delete sink.release; delete sink.cancel;
+  } : () => {
     doc.removeEventListener("pointerdown", down);
     doc.removeEventListener("pointermove", move);
     doc.removeEventListener("pointerup", end);
     doc.removeEventListener("pointercancel", end);
+  };
+  if (sink) Object.assign(sink, { press, drag: dragTo, release: drop, cancel: release });
+  else {
+    doc.addEventListener("pointerdown", down, { passive: true });
+    doc.addEventListener("pointermove", move, { passive: true });
+    doc.addEventListener("pointerup", end, { passive: true });
+    doc.addEventListener("pointercancel", end, { passive: true });
+  }
+  const stop = () => {
+    doc.removeEventListener("visibilitychange", syncVisibility);
     view.removeEventListener("blur", release);
+    unlisten();
     for (const animation of animations.values()) {
       animation.onfinish = null;
       animation.cancel();
@@ -261,7 +291,7 @@ export function startSnowfall(
 let snowfieldNumber = 0;
 
 /** Mount the snow layer without a framework. Its host sets the containing block. */
-export function mountSnowfall(host: HTMLElement) {
+export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink) {
   const doc = host.ownerDocument;
   const field = doc.createElement("div");
   field.className = "platform-snowfield";
@@ -306,7 +336,7 @@ export function mountSnowfall(host: HTMLElement) {
     svg("use", { href: `#${id}`, fill: `url(#${id}-grain)` }));
   field.prepend(bank);
   host.append(field);
-  const motion = startSnowfall(field, ridge, crystals);
+  const motion = startSnowfall(field, ridge, crystals, sink);
   return {
     setPaused(value: boolean) { motion?.setPaused(value); },
     destroy() { motion?.stop(); field.remove(); },

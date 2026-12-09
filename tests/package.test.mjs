@@ -17,7 +17,11 @@ test("standalone npm tarball includes the full signed-pack source layout and cal
     for (const effect of effects) {
       assert.ok(files.has(location + effect.id + ".css"));
       if (effect.illustration) assert.ok(files.has(location + effect.id + ".svg"));
+      // Only an effect that declares a script ships a frame entry.
+      if (effect.script) assert.ok(files.has(`dist/frames/${effect.id}.js`), effect.id);
     }
+    assert.deepEqual([...files].filter(file => file.startsWith("dist/frames/")).sort(),
+      effects.filter(effect => effect.script).map(effect => `dist/frames/${effect.id}.js`).sort());
   }
   for (const file of ["calendar-widget.js", "calendar-widget.d.ts", "calendar-widget.css", "style.css"]) {
     assert.ok(files.has("dist/" + file));

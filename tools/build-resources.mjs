@@ -1,4 +1,6 @@
-import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import postcss from "postcss";
 
 const root = new URL("../", import.meta.url);
@@ -42,3 +44,20 @@ for (const sheet of ["snow.css", "calendar-widget.css"]) {
   await copyFile(new URL(`src/${sheet}`, root), new URL(sheet, dist));
 }
 await writeFile(new URL("pack-data.js", dist), `// Generated from the seasonal decoration manifest.\nexport const packs = ${JSON.stringify([{ id, effects }])};\nconst artwork = new Map([\n${assets.join(",\n")}\n]);\nexport const artworkURL = id => artwork.get(id)?.();\n`);
+
+// Frame entries ship as standalone scripts for hosts that run one effect inside an isolated frame.
+// Hosts admit at most 32 KiB of line-feed-only text that cannot close its script element.
+const frames = new URL("dist/frames/", root);
+await rm(frames, { recursive: true, force: true });
+for (const effect of effects.filter(effect => effect.script)) {
+  const output = new URL(`${effect.id}.js`, frames);
+  await build({
+    entryPoints: [fileURLToPath(new URL(`src/entries/${effect.id}.ts`, root))],
+    outfile: fileURLToPath(output), bundle: true, minify: true, format: "iife", target: "es2022",
+    legalComments: "none", loader: { ".css": "text" }, logLevel: "error",
+  });
+  const text = await readFile(output, "utf8");
+  if (!text.length || text.length > 32 * 1024 || text.includes("\r") || text.includes("\0") || /<\/script/i.test(text)) {
+    throw new Error(`Invalid frame entry: ${effect.id}`);
+  }
+}

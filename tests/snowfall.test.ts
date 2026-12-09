@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { makeCrystal, makeSnowfield, snowbankHeight, startSnowfall } from "../src/snow.ts";
+import { makeCrystal, makeSnowfield, snowbankHeight, startSnowfall, type SnowPointerSink } from "../src/snow.ts";
 
 void test("按视口控制雪花密度，三种六向枝形可以独立匹配大小", t => {
   assert.equal(makeSnowfield(390).length, 24);
@@ -115,5 +115,43 @@ void test("雪花仅响应空白处的鼠标拖动，从松手位置继续下落
   assert.equal(particle.animations[2].cancelled, true);
   assert.equal(particle.animations[3].cancelled, true);
   assert.equal(particle.animations[3].onfinish, null);
+  assert.equal(doc.listeners.size + view.listeners.size, 0);
+});
+
+void test("宿主自行过滤指针时不再监听文档，拖动、松手和取消与文档模式一致", () => {
+  const view = Object.assign(new Events(), {
+    Element: Particle, getComputedStyle: () => ({ transform: "" }),
+    DOMMatrixReadOnly: class { a = 1; b = 0; e = 50; f = 40; },
+  });
+  const doc = Object.assign(new Events(), { defaultView: view });
+  const particle = new Particle();
+  const surface = { toggleAttribute() {}, ownerDocument: doc, clientWidth: 500, clientHeight: 400, querySelectorAll: () => [particle] };
+  const sink: SnowPointerSink = {};
+  const motion = startSnowfall(surface as unknown as HTMLDivElement, { setAttribute() {} } as unknown as SVGPathElement, [makeCrystal()], sink)!;
+  try {
+    assert.deepEqual([...doc.listeners.keys()], ["visibilitychange"]);
+    sink.press!({ clientX: 52, clientY: 44, pointerId: 3 });
+    assert.equal(particle.animations[0].cancelled, true);
+    sink.drag!({ clientX: 222, clientY: 104, pointerId: 3, buttons: 1 });
+    assert.match(particle.style.transform, /translate3d\(220px,100px,0\)/);
+    // 另一个指针的移动与松手不改变当前拖动
+    sink.drag!({ clientX: 10, clientY: 10, pointerId: 4, buttons: 1 });
+    sink.release!(4);
+    assert.match(particle.style.transform, /translate3d\(220px,100px,0\)/);
+    sink.cancel!();
+    assert.equal(particle.animations.length, 2);
+    // 主键松开即结束拖动
+    sink.press!({ clientX: 52, clientY: 44, pointerId: 3 });
+    assert.equal(particle.animations[1].cancelled, true);
+    sink.drag!({ clientX: 60, clientY: 60, pointerId: 3, buttons: 0 });
+    assert.equal(particle.animations.length, 3);
+    sink.press!({ clientX: 52, clientY: 44, pointerId: 5 });
+    sink.release!(5);
+    assert.equal(particle.animations.length, 4);
+  } finally { motion.stop(); }
+  assert.equal(sink.press, undefined);
+  assert.equal(sink.drag, undefined);
+  assert.equal(sink.release, undefined);
+  assert.equal(sink.cancel, undefined);
   assert.equal(doc.listeners.size + view.listeners.size, 0);
 });

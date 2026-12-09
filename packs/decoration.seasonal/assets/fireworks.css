@@ -7,3 +7,29 @@
   width: clamp(142px, 22vw, 306px);
   height: auto;
 }
+
+/* Frame canvas. It stays hidden until the first frame is drawn, then the illustration yields. */
+.decoration-fireworks {
+  position: fixed;
+  inset: 0.8rem 0 0 auto;
+  width: clamp(228px, 31vw, 440px);
+  height: clamp(150px, 29vh, 315px);
+  visibility: hidden;
+}
+
+.decoration-fireworks[data-fireworks-ready] { visibility: visible; }
+
+.decoration-fireworks[data-fireworks-ready] ~ .decoration-corner-art,
+.decoration-fireworks[data-fireworks-ready] ~ .decoration-illustration { visibility: hidden; }
+
+/* The host writes the assigned corner to the document root. */
+[data-decoration-corner] .decoration-fireworks {
+  inset: auto;
+  max-width: 50%;
+  max-height: calc(50% - 0.8rem);
+}
+
+[data-decoration-corner^="top-"] .decoration-fireworks { top: 0.8rem; }
+[data-decoration-corner^="bottom-"] .decoration-fireworks { bottom: 0; }
+[data-decoration-corner$="-right"] .decoration-fireworks { right: 0; }
+[data-decoration-corner$="-left"] .decoration-fireworks { left: 0; scale: -1 1; }
