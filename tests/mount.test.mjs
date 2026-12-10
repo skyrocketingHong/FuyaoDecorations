@@ -157,6 +157,7 @@ test("transparent PNG decorations wire layered motion plates while preserving SV
   const chunfen = mountDecoration(host, "solar-chunfen");
   const lichun = mountDecoration(host, "solar-lichun");
   const liqiu = mountDecoration(host, "solar-liqiu");
+  const customSvg = mountDecoration(host, "solar-dahan", { assetUrl: "https://example.test/solar-dahan.svg" });
   try {
     const santaImg = host.querySelector('[data-fuyao-effect="santa-flight"] .decoration-illustration');
     assert.match(santaImg.getAttribute("src"), /santa-flight\.png\?no-inline$/);
@@ -168,24 +169,19 @@ test("transparent PNG decorations wire layered motion plates while preserving SV
     assert.match(lanternScene.querySelector(".holiday-detail").getAttribute("src"), /lantern-court-detail\.png\?no-inline$/);
     assert.equal(lanternScene.querySelector("[hidden]"), null);
 
-    const chunfenScene = host.querySelector('[data-fuyao-effect="solar-chunfen"] .solar-term-scene');
-    assert.equal(chunfenScene.hasAttribute("data-term-views"), true);
-    assert.match(chunfenScene.querySelector(".term-still").getAttribute("src"), /solar-chunfen\.png\?no-inline$/);
-    assert.match(chunfenScene.querySelector(".term-base").getAttribute("src"), /solar-chunfen-base\.png\?no-inline$/);
-    assert.match(chunfenScene.querySelector(".term-detail").getAttribute("src"), /solar-chunfen-detail\.png\?no-inline$/);
-    assert.equal(chunfenScene.querySelector("[hidden]"), null);
+    for (const term of ["solar-chunfen", "solar-lichun", "solar-liqiu"]) {
+      const scene = host.querySelector(`[data-fuyao-effect="${term}"] .solar-term-scene`);
+      assert.equal(scene.hasAttribute("data-term-views"), true);
+      assert.match(scene.querySelector(".term-still").getAttribute("src"), new RegExp(`${term}\\.png\\?no-inline$`));
+      assert.match(scene.querySelector(".term-base").getAttribute("src"), new RegExp(`${term}-base\\.png\\?no-inline$`));
+      assert.match(scene.querySelector(".term-detail").getAttribute("src"), new RegExp(`${term}-detail\\.png\\?no-inline$`));
+      assert.equal(scene.querySelector("[hidden]"), null);
+    }
 
-    const lichunScene = host.querySelector('[data-fuyao-effect="solar-lichun"] .solar-term-scene');
-    assert.equal(lichunScene.hasAttribute("data-term-views"), true);
-    assert.match(lichunScene.querySelector(".term-still").getAttribute("src"), /solar-lichun\.png\?no-inline$/);
-    assert.match(lichunScene.querySelector(".term-base").getAttribute("src"), /solar-lichun-base\.png\?no-inline$/);
-    assert.match(lichunScene.querySelector(".term-detail").getAttribute("src"), /solar-lichun-detail\.png\?no-inline$/);
-    assert.equal(lichunScene.querySelector("[hidden]"), null);
-
-    const liqiuScene = host.querySelector('[data-fuyao-effect="solar-liqiu"] .solar-term-scene');
-    assert.match(liqiuScene.querySelector(".term-base").getAttribute("src"), /#svgView\(viewBox\(360,0,360,155\)\)$/);
-    assert.match(liqiuScene.querySelector(".term-detail").getAttribute("src"), /#svgView\(viewBox\(720,0,360,155\)\)$/);
-    assert.equal(liqiuScene.querySelector("[hidden]"), null);
+    const fallbackScene = host.querySelector('[data-fuyao-effect="solar-dahan"] .solar-term-scene');
+    assert.match(fallbackScene.querySelector(".term-base").getAttribute("src"), /#svgView\(viewBox\(360,0,360,155\)\)$/);
+    assert.match(fallbackScene.querySelector(".term-detail").getAttribute("src"), /#svgView\(viewBox\(720,0,360,155\)\)$/);
+    assert.equal(fallbackScene.querySelector("[hidden]"), null);
 
     const pond = mountDecoration(host, "summer-pond");
     try {
@@ -194,6 +190,7 @@ test("transparent PNG decorations wire layered motion plates while preserving SV
       pond.destroy();
     }
   } finally {
+    customSvg.destroy();
     liqiu.destroy();
     lichun.destroy();
     chunfen.destroy();

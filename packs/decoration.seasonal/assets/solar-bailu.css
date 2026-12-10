@@ -4,7 +4,7 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-term-views] .decoration-illustration { display: none; }
   [data-term-views] :is(.term-base, .term-detail) { display: block; }
-  .term-detail { transform-origin: 62.50% 58.71%;
+  .term-detail { transform-origin: 27.92% 56.23%;
   animation: term-dew 8.3s ease-in-out -3.0s infinite; }
 }
 @keyframes term-dew {

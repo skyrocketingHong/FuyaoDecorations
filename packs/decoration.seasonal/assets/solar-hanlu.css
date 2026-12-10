@@ -4,7 +4,7 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-term-views] .decoration-illustration { display: none; }
   [data-term-views] :is(.term-base, .term-detail) { display: block; }
-  .term-detail { transform-origin: 60.83% 73.55%;
+  .term-detail { transform-origin: 17.36% 69.30%;
   animation: term-step 8.8s ease-in-out -3.2s infinite; }
 }
 @keyframes term-step {
