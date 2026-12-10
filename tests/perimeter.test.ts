@@ -1,0 +1,195 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+import { parse } from "postcss";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const snow = read("../dist/snow.css");
+const perimeter = read("../dist/perimeter.css");
+const style = read("../dist/style.css");
+
+type Rule = { selector: string; media: string; decls: Map<string, string> };
+
+function rules(css: string): Rule[] {
+  const out: Rule[] = [];
+  parse(css).walkRules((rule: any) => {
+    const media: string[] = [];
+    for (let node = rule.parent; node; node = node.parent) {
+      if (node.type === "atrule" && node.name === "media") media.unshift(node.params);
+    }
+    out.push({
+      selector: rule.selector.replace(/\s+/g, " "),
+      media: media.join(" & "),
+      decls: new Map(rule.nodes.filter((child: any) => child.type === "decl")
+        .map((child: any) => [child.prop, child.important ? `${child.value} !important` : child.value])),
+    });
+  });
+  return out;
+}
+
+const layer = rules(style);
+const selectors = (rule: Rule) => rule.selector.split(", ");
+const only = (selector: string, media = "") => {
+  const found = layer.filter(rule => rule.selector === selector && rule.media === media);
+  assert.equal(found.length, 1, selector);
+  return found[0];
+};
+const plate = (name: string) => layer.filter(rule => selectors(rule).includes(`.fuyao-perimeter-frame > ${name}`));
+const sides = ".fuyao-perimeter-frame > .perimeter-left, .fuyao-perimeter-frame > .perimeter-right";
+/** The last rule outside every media query that sets the property for the plate. */
+const declaration = (name: string, prop: string) => {
+  const values = plate(name).filter(rule => rule.media === "" && rule.decls.has(prop));
+  assert.ok(values.length > 0, `${name} { ${prop} }`);
+  return values.at(-1)!;
+};
+
+void test("周界台紧贴装饰图层下方，周界容器按 season、solar、festival 叠放，透明度与图层一致", () => {
+  assert.equal(only(".fuyao-decoration").decls.get("z-index"), "40");
+  const stage = only(".fuyao-perimeter-stage");
+  assert.equal(stage.media, "");
+  assert.equal(stage.decls.get("position"), "fixed");
+  assert.equal(stage.decls.get("inset"), "0");
+  assert.equal(stage.decls.get("pointer-events"), "none");
+  // The stage is the one step below the layers; the host places their container above its own top layer.
+  assert.equal(stage.decls.get("z-index"), "39");
+  assert.equal(layer.some(rule => rule.selector.startsWith('.fuyao-perimeter-stage[')), false);
+  assert.equal(only('.fuyao-perimeter-frame[data-frame-tier="season"]').decls.get("z-index"), "1");
+  assert.equal(only('.fuyao-perimeter-frame[data-frame-tier="solar"]').decls.get("z-index"), "2");
+  assert.equal(only('.fuyao-perimeter-frame[data-frame-tier="festival"]').decls.get("z-index"), "3");
+  // Petals, snow, fireworks and corner scenes live in the layers, above every stage.
+  assert.equal(only(".fuyao-decoration, .fuyao-perimeter-stage").decls.get("opacity"), ".60");
+  assert.equal(only(".fuyao-decoration").decls.has("opacity"), false);
+  const frame = only(".fuyao-perimeter-frame");
+  assert.equal(frame.decls.get("position"), "absolute");
+  assert.equal(frame.decls.get("inset"), "0");
+  for (const prop of ["pointer-events", "user-select"]) assert.equal(frame.decls.get(prop), "none", prop);
+});
+
+void test("四块边饰按约定贴边：顶部限高 24vh，两侧竖向居中并在窄屏收窄，底部沿用荷塘岸景的响应宽度", () => {
+  const top = declaration(".perimeter-top", "max-height");
+  assert.equal(top.decls.get("inset"), "0 0 auto 0");
+  assert.equal(top.decls.get("width"), "100%");
+  assert.equal(top.decls.get("height"), "auto");
+  assert.equal(top.decls.get("max-height"), "24vh");
+  assert.equal(top.decls.get("object-position"), "top");
+  assert.equal(top.decls.get("transform-origin"), "50% 0%");
+
+  for (const side of ["left", "right"]) {
+    const size = declaration(`.perimeter-${side}`, "max-width");
+    assert.equal(size.decls.get("max-width"), "14vw");
+    assert.equal(size.decls.get("height"), "clamp(200px, 52vh, 440px)");
+    assert.equal(size.decls.get("width"), "auto");
+    assert.match(size.decls.get("translate"), /^0 -50%$/);
+  }
+  assert.equal(only(sides).decls.get("inset"), "50% auto auto 0");
+  assert.equal(only(".fuyao-perimeter-frame > .perimeter-left").decls.get("transform-origin"), "0% 50%");
+  const right = only(".fuyao-perimeter-frame > .perimeter-right");
+  assert.equal(right.decls.get("inset"), "50% 0 auto auto");
+  assert.equal(right.decls.get("transform-origin"), "100% 50%");
+
+  const bottom = declaration(".perimeter-bottom", "width");
+  assert.equal(bottom.decls.get("inset"), "auto 0 0 0");
+  assert.equal(bottom.decls.get("width"), "min(100%, 1280px, 128vh)");
+  assert.equal(bottom.decls.get("height"), "auto");
+  assert.equal(bottom.decls.get("transform-origin"), "50% 100%");
+
+  // A plate keeps its proportions when its box is narrower or shorter than the picture.
+  const image = only(".fuyao-perimeter-frame > img");
+  assert.equal(image.decls.get("object-fit"), "contain");
+  assert.equal(image.decls.get("position"), "absolute");
+  for (const prop of ["pointer-events", "user-select"]) assert.equal(image.decls.get(prop), "none", prop);
+
+  const narrow = layer.filter(rule => rule.media === "(max-width: 640px)");
+  assert.ok(narrow.some(rule => rule.selector === sides &&
+    rule.decls.get("max-width") === "12vw" && rule.decls.get("opacity") === ".72"));
+  assert.ok(narrow.some(rule => rule.selector === ".fuyao-perimeter-frame > .perimeter-bottom" &&
+    rule.decls.get("inset-inline") === "-10%" && rule.decls.get("width") === "120%"));
+});
+
+void test("微风动效只在允许动态时开启，四块时长与变形各自错开，暂停与减动覆盖周界", () => {
+  const moving = (name: string) => {
+    const [rule] = plate(name).filter(item => item.decls.has("animation"));
+    assert.match(rule.media, /prefers-reduced-motion:\s*no-preference/, name);
+    return rule.decls.get("animation");
+  };
+  assert.match(moving(".perimeter-top"), /^perimeter-sway 11s ease-in-out var\(--fuyao-frame-phase\) infinite$/);
+  assert.match(moving(".perimeter-left"), /^perimeter-sway-side 9\.6s ease-in-out var\(--fuyao-frame-phase\) infinite$/);
+  assert.match(moving(".perimeter-right"), /^perimeter-sway-side 10\.8s ease-in-out calc\(var\(--fuyao-frame-phase\) - 3\.7s\) infinite$/);
+  assert.match(moving(".perimeter-bottom"), /^perimeter-breathe 12\.4s ease-in-out var\(--fuyao-frame-phase\) infinite$/);
+  for (const rule of rules(perimeter)) {
+    // Setting an animation or a transition is motion; switching it off for a reduced host is not.
+    if (rule.decls.has("transition") || rule.decls.has("animation") && !rule.decls.get("animation")!.startsWith("none ")) {
+      assert.match(rule.media, /prefers-reduced-motion:\s*no-preference/, rule.selector);
+    }
+  }
+  const keyframes = (name: string) => {
+    let frames = "";
+    parse(perimeter).walkAtRules("keyframes", (atRule: any) => {
+      if (atRule.params === name) atRule.walkDecls("transform", (decl: any) => { frames += `${decl.parent.selector.replace(/\s+/g, "")}:${decl.value};`; });
+    });
+    return frames;
+  };
+  assert.equal(keyframes("perimeter-sway"), "0%,100%:skewX(-.45deg) translateY(-2px);50%:skewX(.45deg) translateY(2px);");
+  assert.equal(keyframes("perimeter-sway-side"), "0%,100%:rotate(-.9deg) translateY(-3px);50%:rotate(.9deg) translateY(3px);");
+  assert.equal(keyframes("perimeter-breathe"), "0%,100%:skewX(-.4deg) scaleY(.995);50%:skewX(.4deg) scaleY(1.003);");
+
+  const paused = layer.filter(rule => rule.decls.get("animation-play-state") === "paused !important");
+  assert.ok(paused.some(rule => selectors(rule).join(" ").includes(".fuyao-perimeter-frame[data-paused] *") &&
+    selectors(rule).join(" ").includes('html[data-motion-paused="true"] .fuyao-perimeter-frame *')));
+  assert.equal(only(".fuyao-perimeter-frame[data-paused]").decls.get("visibility"), "hidden");
+  assert.equal(only(".fuyao-perimeter-frame[data-reduced] *").decls.get("animation"), "none !important");
+});
+
+void test("同一祖先下出现节气或节日装饰时季节周界退居，节气与节日重合时节气周界淡化并错相", () => {
+  const blend = (tier: string, host: string) => layer.find(rule =>
+    rule.selector.startsWith(`:has(> .fuyao-decoration${host}:not([hidden], [data-paused]))`) &&
+    rule.selector.endsWith(` .fuyao-perimeter-frame[data-frame-tier="${tier}"]`));
+  const season = blend("season", ':is([data-frame-tier="solar"], [data-frame-tier="festival"])');
+  assert.ok(season);
+  assert.equal(season.decls.get("opacity"), ".64");
+  assert.equal(season.decls.get("filter"), "saturate(.9)");
+  // Only the frame recedes: the rule reaches no petal, snow or pond of the season.
+  assert.deepEqual([...season.decls.keys()].sort(), ["filter", "opacity"]);
+
+  const solar = blend("solar", '[data-frame-tier="festival"]');
+  assert.ok(solar);
+  assert.equal(solar.decls.get("opacity"), ".72");
+  assert.notEqual(solar.decls.get("--fuyao-frame-phase"), "0s");
+  assert.equal(only(".fuyao-perimeter-frame").decls.get("--fuyao-frame-phase"), "0s");
+
+  const forced = layer.filter(rule => rule.media === "(forced-colors: active)");
+  assert.ok(forced.some(rule => rule.selector === ".fuyao-decoration, .fuyao-perimeter-stage" && rule.decls.get("display") === "none"));
+});
+
+void test("并入 style.css 的周界样式与单独导出的是同一份，位于图层样式之后、各效果样式之前", () => {
+  assert.ok(style.startsWith(read("../src/layer.css").trimEnd()));
+  assert.ok(style.includes(snow.trimEnd()));
+  assert.equal(style.split(perimeter.trimEnd()).length, 2);
+  assert.ok(style.indexOf(perimeter.trimEnd()) > style.indexOf(snow.trimEnd()));
+  assert.ok(style.indexOf(perimeter.trimEnd()) < style.indexOf('.fuyao-decoration[data-fuyao-effect="fireworks"]'));
+});
+
+void test("融合规则按宿主结构实际匹配：节气或节日装饰正在显示时季节周界才退居，节日显示时节气周界才淡化", () => {
+  // One module container holds the layers and the stage of every effect, as the README asks hosts to do.
+  const blend = layer.filter(rule => rule.selector.startsWith(":has(> .fuyao-decoration")).map(rule => rule.selector);
+  assert.equal(blend.length, 2);
+  const [seasonRule, solarRule] = blend;
+  const effect = (tier: string, state = "") => `<div class="fuyao-decoration" data-frame-tier="${tier}"${state}></div>`;
+  const plates = (tier: string) => `<div class="fuyao-perimeter-stage"><div class="fuyao-perimeter-frame" data-frame-tier="${tier}"></div></div>`;
+  const receded = (html: string, selector: string, tier: string) =>
+    new JSDOM(`<main>${html}</main>`).window.document.querySelector(`.fuyao-perimeter-frame[data-frame-tier="${tier}"]`)!.matches(selector);
+  assert.equal(receded(effect("season") + plates("season"), seasonRule, "season"), false);
+  assert.equal(receded(effect("season") + effect("season") + plates("season"), seasonRule, "season"), false);
+  assert.equal(receded(effect("season") + effect("festival") + plates("season"), seasonRule, "season"), true);
+  assert.equal(receded(effect("solar") + effect("season") + plates("season"), seasonRule, "season"), true);
+  assert.equal(receded(effect("solar") + plates("solar"), solarRule, "solar"), false);
+  assert.equal(receded(effect("season") + effect("solar") + plates("solar"), solarRule, "solar"), false);
+  assert.equal(receded(effect("festival") + effect("solar") + plates("solar"), solarRule, "solar"), true);
+  // A decoration that is paused or hidden takes no part.
+  for (const state of [" data-paused", " hidden"]) {
+    assert.equal(receded(effect("season") + effect("festival", state) + plates("season"), seasonRule, "season"), false);
+    assert.equal(receded(effect("season") + effect("solar", state) + plates("season"), seasonRule, "season"), false);
+    assert.equal(receded(effect("festival", state) + effect("solar") + plates("solar"), solarRule, "solar"), false);
+  }
+});

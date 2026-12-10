@@ -6,8 +6,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { buildBrowser } from "../tools/build-browser.mjs";
-import { browserContract } from "../tools/browser-release.mjs";
+import { browserContract, framePlates } from "../tools/browser-release.mjs";
 import { publishBrowser } from "../tools/publish-browser.mjs";
+
+test("an effect without an illustration ships the perimeter plates it has, and nothing else", () => {
+  const entries = ["snowfall.css", "snowfall.js", "snowfall-top.png", "snowfall-bottom.png", "snowfall-left.png", "snowfall.svg"];
+  assert.deepEqual(framePlates("snowfall", entries), ["snowfall-top.png", "snowfall-left.png", "snowfall-bottom.png"]);
+  assert.deepEqual(framePlates("memorial-day", entries), []);
+  assert.deepEqual(framePlates("snowfall", []), []);
+});
 
 test("browser releases are self-contained, activate atomically and keep older asset URLs valid", async t => {
   const work = await mkdtemp(join(tmpdir(), "fuyao-decoration-release-"));
@@ -46,6 +53,21 @@ test("browser releases are self-contained, activate atomically and keep older as
     assert.ok(match, `missing summer-pond${suffix}.png in browser release`);
     await access(fileURLToPath(new URL(match)));
   }
+  // Perimeter plates travel with their effect, and the runtime mounts them from the release.
+  const plates = { "spring-blossoms": ["left", "right", "bottom", "top"], "summer-pond": ["left", "right", "top"] };
+  for (const [effect, sides] of Object.entries(plates)) {
+    const handle = initial.mountDecoration(page.window.document.body, effect, { reducedMotion: false });
+    t.after(() => handle.destroy());
+    const frame = page.window.document.querySelector(`.fuyao-perimeter-frame[data-frame-effect="${effect}"]`);
+    assert.ok(frame, effect);
+    assert.equal(frame.dataset.frameTier, "season");
+    assert.deepEqual([...frame.children].map(img => img.className), sides.map(side => `perimeter-${side}`));
+    for (const img of frame.children) {
+      const asset = new URL(img.src);
+      assert.match(asset.pathname, new RegExp(`/versions/27\\.0\\.1/packs/decoration\\.seasonal/assets/${effect}-(?:${sides.join("|")})\\.png$`));
+      await access(fileURLToPath(asset));
+    }
+  }
   assert.ok(initial.decorationPacks.length > 0 && typeof initial.selectDecorationRules === "function");
   assert.equal(typeof initial.mountDecorationCalendar, "function");
   assert.equal(typeof initial.supportsReducedMotion, "function");
@@ -57,6 +79,7 @@ test("browser releases are self-contained, activate atomically and keep older as
   const css = await readFile(join(site, "versions/27.0.2/style.css"), "utf8");
   assert.match(css, /\.fuyao-decoration/);
   assert.match(css, /\.fuyao-calendar/);
+  assert.match(css, /\.fuyao-perimeter-stage/);
   await assert.rejects(publishBrowser(site, "27.0.9", true), { code: "ENOENT" });
   assert.equal((await current()).version, "27.0.2");
 

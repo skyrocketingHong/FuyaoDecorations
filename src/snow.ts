@@ -693,8 +693,11 @@ function buildCornerFrost(
 
 let snowfieldNumber = 0;
 
+/** Edges that carry a perimeter plate of the snowfall. The SVG corner frost along them yields to the plate. */
+type PlatedEdges = readonly ("top" | "bottom")[];
+
 /** Mount the snow layer without a framework. Its host sets the containing block. */
-export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink) {
+export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink, platedEdges: PlatedEdges = []) {
   const doc = host.ownerDocument;
   const field = doc.createElement("div");
   field.className = "platform-snowfield";
@@ -778,12 +781,13 @@ export function mountSnowfall(host: HTMLElement, sink?: SnowPointerSink) {
     svg("use", { class: "snowbank-surface", href: `#${id}`, fill: `url(#${id}-ice)` }),
     crest,
   );
-  const frosts = [
-    buildCornerFrost(svg, id, "top-right", 19731, 1.06),
-    buildCornerFrost(svg, id, "bottom-left", 42859, .95),
-    buildCornerFrost(svg, id, "bottom-right", 71347, .82),
-    buildCornerFrost(svg, id, "top-left", 93113, .72),
-  ];
+  const corners = [
+    ["top-right", 19731, 1.06], ["bottom-left", 42859, .95], ["bottom-right", 71347, .82], ["top-left", 93113, .72],
+  ] as const;
+  // Each frost has its own seed, so the frost of the edges without a plate stays as it was.
+  const frosts = corners
+    .filter(([corner]) => !platedEdges.some(edge => corner.startsWith(edge)))
+    .map(([corner, seed, density]) => buildCornerFrost(svg, id, corner, seed, density));
   field.append(...frosts, bank, flakesLayer);
   host.append(field);
   const motion = startSnowfall(field, ridge, crystals, sink);

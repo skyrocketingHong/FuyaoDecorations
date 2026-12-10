@@ -3,7 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "no
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { decorationPacks } from "../dist/catalog.js";
-import { browserContract, digestFiles, isBrowserVersion } from "./browser-release.mjs";
+import { browserContract, digestFiles, framePlates, isBrowserVersion } from "./browser-release.mjs";
 
 const project = new URL("../", import.meta.url);
 const source = path => fileURLToPath(new URL(path, project));
@@ -33,7 +33,14 @@ export async function buildBrowser(directory, version) {
     await mkdir(destination, { recursive: true });
     const entries = (await readdir(source(assets))).sort();
     for (const effect of effects) {
-      if (!effect.illustration) continue;
+      // Perimeter plates ship with their effect, also when it has no illustration of its own.
+      const plates = framePlates(effect.id, entries);
+      if (!effect.illustration) {
+        for (const file of plates) {
+          await cp(source(`${assets}/${file}`), join(destination, file));
+        }
+        continue;
+      }
       const prefix = `${effect.id}-`;
       const files = entries.filter(
         name => name === `${effect.id}.png` || name === `${effect.id}.svg` || (name.startsWith(prefix) && name.endsWith(".png")),

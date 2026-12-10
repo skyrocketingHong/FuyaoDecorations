@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>Seasonal decoration layers, festival artwork and a monthly schedule calendar for browser applications.</p>
-  <img alt="npm package version 27.1.10" src="https://img.shields.io/badge/version-27.1.10-blue">
+  <img alt="npm package version 27.2.0" src="https://img.shields.io/badge/version-27.2.0-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -15,16 +15,18 @@ Build and pack with Node 22.13 or newer and `tar`. `npm run pack` writes the npm
 npm ci
 npm test
 npm run pack
-# Copy dist/fuyao-decorations-27.1.10.tgz to the consuming application's vendor directory, then run there.
-npm install --save-exact ./vendor/fuyao-decorations-27.1.10.tgz
+# Copy dist/fuyao-decorations-27.2.0.tgz to the consuming application's vendor directory, then run there.
+npm install --save-exact ./vendor/fuyao-decorations-27.2.0.tgz
 ```
 
 ```ts
 import { mountDecoration } from "fuyao-decorations";
 import "fuyao-decorations/style.css";
 
-const snow = mountDecoration(document.body, "snowfall");
-const village = mountDecoration(document.body, "winter-village");
+// One container for every effect: fixed, above the top layer of the application, transparent to input.
+const host = document.querySelector<HTMLElement>("#decorations")!;
+const snow = mountDecoration(host, "snowfall");
+const village = mountDecoration(host, "winter-village");
 
 snow.setPaused(true);
 snow.setPaused(false);
@@ -33,7 +35,21 @@ village.destroy();
 snow.destroy();
 ```
 
+Mount every effect into one container and keep it in a persistent shell. The module orders its own layers and perimeter frames inside the container, so the host only places the container above its own top layer: `position: fixed; inset: 0; z-index: <above your top layer>; pointer-events: none`.
+
 Corner scenes share the four corners of the document. They keep an assigned corner while active, try the opposite side first when their preferred corner is occupied, and wait in a paused state when all four are occupied. Built-in artwork can mirror on a side change. Each handle can pause or destroy its own layer. In a single-page application, mount decorations in a persistent shell and keep active instances keyed by effect ID so snowfall, flyovers, and other animations continue across routes. To hide a layer temporarily, call `setPaused(true)` and resume it with `setPaused(false)`.
+
+## Perimeter frames
+
+An effect can ship perimeter plates: transparent PNGs named `<id>-top.png`, `<id>-left.png`, `<id>-right.png` and `<id>-bottom.png` in the pack's asset directory, each below 256 KiB. The build registers the sides an effect has, and `mountDecoration` mounts them below the layers in a stage shared by the container, so petals, snow, fireworks and corner scenes stay in front. `spring-blossoms` ships four plates, `summer-pond` three and keeps its lotus banks as the bottom of its frame.
+
+The top and bottom plates grow with the width up to 24vh high. On wider displays they stay centred at that height, which leaves the ends of the top edge clear of the navigation bar. Side plates sit centred against the left and right edges and recede on narrow screens. A slow breeze moves the plates only while the system allows motion.
+
+Inside the stage a frame takes the z-index of its tier, so frames stack season (`spring-blossoms`, `summer-pond`, `autumn-leaves`, `snowfall`) under solar terms under festival effects whatever order the host mounts effects in. While a solar term or festival decoration of the container is showing, the season frame steps back. While a festival decoration is showing, the solar term frame softens and sways out of step with it.
+
+Under reduced motion the plates stay and the breeze stops. An effect that is otherwise motion only, such as `spring-blossoms`, then shows its plates and nothing else, so `supportsReducedMotion` returns `true` for it once it has plates.
+
+`fuyao-decorations/perimeter` exports `mountPerimeterFrame(root, id, frameLayers, tier)`, and `fuyao-decorations/perimeter.css` holds the layout and motion of the plates. Hosts that render one effect per isolated frame and write the frame document themselves reuse both.
 
 ## Isolated frame entries
 
@@ -54,9 +70,9 @@ Extract `dist/fuyao-decorations-browser-<version>.tgz` or run `npm run build:bro
 
 ```sh
 # Run as the operator who owns the trusted serving directory.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.10
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.2.0
 # On rollback, point to a complete release already installed in versions/.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.10
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.2.0
 ```
 
 The publisher verifies file checksums and atomically replaces `current.json`; a version already installed can only be activated again with identical contents. Serve the pointer with `Cache-Control: no-store` and versioned files with immutable caching. Hosts read `current.json` once per document, then load `versions/<version>/index.js` and `versions/<version>/style.css` before enabling the release. Keep prior versions available for open pages and rollback. FuyaoManager uses its bundled package as a fallback. Serve releases from an operator-owned directory outside website builds and user uploads.

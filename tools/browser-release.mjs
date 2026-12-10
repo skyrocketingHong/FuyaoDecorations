@@ -4,6 +4,12 @@ import { join, relative, sep } from "node:path";
 
 export const browserContract = "fuyao.decorations.browser/v1";
 const versionPattern = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+const frameSides = ["top", "left", "right", "bottom"];
+
+/** The perimeter plates an effect has among the pack's asset entries. */
+export function framePlates(id, entries) {
+  return frameSides.map(side => `${id}-${side}.png`).filter(name => entries.includes(name));
+}
 
 export function isBrowserVersion(value) {
   return typeof value === "string" && value.trim() === value && versionPattern.test(value);

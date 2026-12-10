@@ -1,6 +1,6 @@
 {
   "name": "fuyao-decorations",
-  "version": "27.1.10",
+  "version": "27.2.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -61,6 +61,11 @@
     "./calendar-widget.css": "./dist/calendar-widget.css",
     "./style.css": "./dist/style.css",
     "./snow.css": "./dist/snow.css",
+    "./perimeter": {
+      "types": "./dist/perimeter.d.ts",
+      "import": "./dist/perimeter.js"
+    },
+    "./perimeter.css": "./dist/perimeter.css",
     "./packs/*": "./packs/*",
     "./package.json": "./package.json"
   },

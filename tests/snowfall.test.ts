@@ -108,6 +108,28 @@ void test("挂载雪场包含独立雪花容器、雪尘、冰晶、雪沿描边
   }
 });
 
+void test("带周界边饰的落雪只在未被边饰替代的两侧保留角部霜花，保留的霜花形状不变", () => {
+  const frosts = (edges?: readonly ("top" | "bottom")[]) => {
+    const { window } = new JSDOM("<main></main>", { pretendToBeVisual: true });
+    const host = window.document.querySelector("main")!;
+    const handle = mountSnowfall(host, undefined, edges);
+    const result = [...host.querySelectorAll(".platform-frost")].map(node => ({
+      corner: [...node.classList].find(name => name.startsWith("platform-frost-"))!.replace("platform-frost-", ""),
+      fine: node.querySelector(".frost-needles-fine")!.getAttribute("d"),
+      bold: node.querySelector(".frost-needles-bold")!.getAttribute("d"),
+    }));
+    handle.destroy();
+    window.close();
+    return result;
+  };
+  const every = frosts();
+  assert.deepEqual(every.map(({ corner }) => corner), ["top-right", "bottom-left", "bottom-right", "top-left"]);
+  const topPlated = frosts(["top"]);
+  assert.deepEqual(topPlated, every.filter(({ corner }) => corner.startsWith("bottom")));
+  assert.deepEqual(frosts(["bottom"]), every.filter(({ corner }) => corner.startsWith("top")));
+  assert.deepEqual(frosts(["top", "bottom"]), []);
+});
+
 class Events {
   listeners = new Map<string, (event: object) => void>();
   addEventListener(type: string, listener: (event: object) => void) { this.listeners.set(type, listener); }

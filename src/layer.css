@@ -5,8 +5,9 @@
   overflow: clip;
   pointer-events: none;
   user-select: none;
-  opacity: .60;
 }
+/* Decoration layers and the stages below them that hold the perimeter frames dim their artwork alike. */
+.fuyao-decoration, .fuyao-perimeter-stage { opacity: .60; }
 .fuyao-decoration[data-fuyao-effect^="solar-"] { opacity: .58; }
 .fuyao-decoration[data-fuyao-effect="snowfall"] { opacity: 1; }
 .fuyao-decoration[hidden] { display: none; }
@@ -72,6 +73,20 @@
 }
 .fuyao-decoration[data-reduced] :is(.holiday-still, .term-still, .pond-still) { display: block !important; }
 .fuyao-decoration[data-reduced] .holiday-scene .decoration-illustration { clip-path: none !important; }
+/* Perimeter frames share one stage below the layers (see perimeter.css). A solar term or festival
+   decoration of the same container that is showing makes the season frame step back; the petals,
+   snow and pond of that season stay as they are. */
+:has(> .fuyao-decoration:is([data-frame-tier="solar"], [data-frame-tier="festival"]):not([hidden], [data-paused]))
+  .fuyao-perimeter-frame[data-frame-tier="season"] {
+  opacity: .64;
+  filter: saturate(.9);
+}
+/* A festival frame or scene leads. The solar term frame stays as a softer companion and sways out of step. */
+:has(> .fuyao-decoration[data-frame-tier="festival"]:not([hidden], [data-paused]))
+  .fuyao-perimeter-frame[data-frame-tier="solar"] {
+  opacity: .72;
+  --fuyao-frame-phase: -2.75s;
+}
 @media (forced-colors: active) {
-  .fuyao-decoration { display: none; }
+  .fuyao-decoration, .fuyao-perimeter-stage { display: none; }
 }

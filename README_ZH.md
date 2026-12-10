@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>适用于浏览器应用的四季动效、节庆插画和装饰排班月历。</p>
-  <img alt="npm 版本 27.1.10" src="https://img.shields.io/badge/version-27.1.10-blue">
+  <img alt="npm 版本 27.2.0" src="https://img.shields.io/badge/version-27.2.0-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -15,16 +15,18 @@
 npm ci
 npm test
 npm run pack
-# 将 dist/fuyao-decorations-27.1.10.tgz 复制到使用方的 vendor 目录，再在使用方目录运行。
-npm install --save-exact ./vendor/fuyao-decorations-27.1.10.tgz
+# 将 dist/fuyao-decorations-27.2.0.tgz 复制到使用方的 vendor 目录，再在使用方目录运行。
+npm install --save-exact ./vendor/fuyao-decorations-27.2.0.tgz
 ```
 
 ```ts
 import { mountDecoration } from "fuyao-decorations";
 import "fuyao-decorations/style.css";
 
-const snow = mountDecoration(document.body, "snowfall");
-const village = mountDecoration(document.body, "winter-village");
+// 所有效果共用一个容器：固定定位，高于应用自身的最高层，不拦截输入。
+const host = document.querySelector<HTMLElement>("#decorations")!;
+const snow = mountDecoration(host, "snowfall");
+const village = mountDecoration(host, "winter-village");
 
 snow.setPaused(true);
 snow.setPaused(false);
@@ -33,7 +35,21 @@ village.destroy();
 snow.destroy();
 ```
 
+所有效果挂进同一个容器，容器放在常驻外壳里。模块在容器内部自行安排图层和周界边饰的顺序，宿主只需让容器高于自身的最高层：`position: fixed; inset: 0; z-index: <高于自身最高层>; pointer-events: none`。
+
 角落装饰共用文档的四个角。装饰生效期间保留已分配的位置，首选角占用时优先尝试对侧，四角均占用时暂停等待。内置插画换边时可镜像。每个实例可以单独暂停和销毁。单页应用应在固定外壳挂载装饰，并按效果 ID 保留仍生效的实例，让雪花、飞行和其他动效跨路由延续。需要暂时隐藏时，调用 `setPaused(true)` 保留动画状态，再用 `setPaused(false)` 恢复。
+
+## 周界边饰
+
+效果可以附带周界边饰：素材目录下命名为 `<id>-top.png`、`<id>-left.png`、`<id>-right.png` 和 `<id>-bottom.png` 的透明 PNG，单张小于 256 KiB。构建时登记效果已有的边，`mountDecoration` 把它们挂在图层下方的台内，同一容器的边饰共用这一个台，飘落花瓣、雪花、烟花和角标主景位于其上。`spring-blossoms` 提供四边，`summer-pond` 提供三边，底边沿用原有荷塘岸景。
+
+顶边和底边随宽度放大，最高 24vh；更宽的屏幕上保持这一高度并居中，顶边两端不压住导航栏文字。左右边饰紧贴两侧垂直居中，窄屏下收窄退让。系统允许动态时，边饰有缓慢的微摆。
+
+周界容器在台内取所属层级的 `z-index`，与宿主的挂载顺序无关：季节（`spring-blossoms`、`summer-pond`、`autumn-leaves`、`snowfall`）在下，节气居中，节日在上。同一容器里的节气或节日装饰显示时，季节周界退居背景；节日装饰显示时，节气周界淡化并与节日错开摆动相位。
+
+减少动态时边饰保留、微摆停止。原本只有动效的效果（如 `spring-blossoms`）此时只显示边饰，因此它在有边饰后 `supportsReducedMotion` 返回 `true`。
+
+`fuyao-decorations/perimeter` 导出 `mountPerimeterFrame(root, id, frameLayers, tier)`，`fuyao-decorations/perimeter.css` 保存边饰的布局和动效，供按效果逐帧隔离、自行写帧文档的宿主复用。
 
 ## 隔离帧入口
 
@@ -54,9 +70,9 @@ snow.destroy();
 
 ```sh
 # 以受信发布目录的运维账号执行。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.10
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.2.0
 # 回滚时指定 versions/ 下已安装的完整历史版本。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.10
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.2.0
 ```
 
 发布工具校验文件摘要并原子替换 `current.json`。重新激活已安装的同版本时，文件内容必须一致。指针使用 `Cache-Control: no-store`，版本化文件可长期缓存。宿主为每份页面文档读取一次指针，加载 `versions/<版本>/index.js` 和 `versions/<版本>/style.css` 后启用该版本。保留历史版本以供已打开的页面和回滚使用。FuyaoManager 加载失败时使用随站内置包。发布目录由运维管理，独立于网站构建目录和用户上传目录。

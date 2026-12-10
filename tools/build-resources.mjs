@@ -11,8 +11,11 @@ const read = file => readFile(new URL(file, root), "utf8");
 const assets = [];
 const layers = [];
 const sceneLayers = [];
+const frameLayers = [];
 const ids = new Set();
-let stylesheet = await read("src/layer.css") + "\n" + await read("src/snow.css");
+// Perimeter plates are keyed by side. The same suffixes never name an animation or scene layer.
+const frameSides = ["top", "left", "right", "bottom"];
+let stylesheet = await read("src/layer.css") + "\n" + await read("src/snow.css") + "\n" + await read("src/perimeter.css");
 
 // One effect stylesheet is the source for both the signed robot frame and the ordinary application layer.
 function scopedStyle(source, id) {
@@ -47,7 +50,8 @@ for (const effect of effects) {
     assets.push(`  [${JSON.stringify(effect.id)}, () => new URL(${JSON.stringify("../" + path + "?no-inline")}, import.meta.url).href]`);
     const prefix = `${effect.id}-`;
     const extraPngs = hasPng
-      ? assetEntries.filter(name => name.startsWith(prefix) && name.endsWith(".png"))
+      ? assetEntries.filter(name => name.startsWith(prefix) && name.endsWith(".png") &&
+        !frameSides.includes(name.slice(prefix.length, -4)))
       : [];
     const basePath = `${directory}/${effect.id}-base.png`;
     const detailPath = `${directory}/${effect.id}-detail.png`;
@@ -66,13 +70,19 @@ for (const effect of effects) {
       sceneLayers.push(`  [${JSON.stringify(effect.id)}, () => ({ ${entries.join(", ")} })]`);
     }
   }
+  // Each effect carries the perimeter plates it has artwork for, with or without an illustration.
+  const plates = frameSides.filter(side => assetEntries.includes(`${effect.id}-${side}.png`));
+  if (plates.length > 0) {
+    frameLayers.push(`  [${JSON.stringify(effect.id)}, () => ({ ${plates.map(side =>
+      `${JSON.stringify(side)}: new URL(${JSON.stringify(`../${directory}/${effect.id}-${side}.png?no-inline`)}, import.meta.url).href`).join(", ")} })]`);
+  }
   if (effect.presentation !== "snow") stylesheet += "\n" + scopedStyle(await read(`${directory}/${effect.id}.css`), effect.id);
 }
 await writeFile(new URL("style.css", dist), stylesheet);
-for (const sheet of ["snow.css", "calendar-widget.css"]) {
+for (const sheet of ["snow.css", "perimeter.css", "calendar-widget.css"]) {
   await copyFile(new URL(`src/${sheet}`, root), new URL(sheet, dist));
 }
-await writeFile(new URL("pack-data.js", dist), `// Generated from the seasonal decoration manifest.\nexport const packs = ${JSON.stringify([{ id, effects }])};\nconst artwork = new Map([\n${assets.join(",\n")}\n]);\nconst layerArtwork = new Map([\n${layers.join(",\n")}\n]);\nconst sceneLayerArtwork = new Map([\n${sceneLayers.join(",\n")}\n]);\nexport const artworkURL = id => artwork.get(id)?.();\nexport const artworkLayers = id => layerArtwork.get(id)?.();\nexport const artworkSceneLayers = id => sceneLayerArtwork.get(id)?.();\n`);
+await writeFile(new URL("pack-data.js", dist), `// Generated from the seasonal decoration manifest.\nexport const packs = ${JSON.stringify([{ id, effects }])};\nconst artwork = new Map([\n${assets.join(",\n")}\n]);\nconst layerArtwork = new Map([\n${layers.join(",\n")}\n]);\nconst sceneLayerArtwork = new Map([\n${sceneLayers.join(",\n")}\n]);\nconst frameLayerArtwork = new Map([\n${frameLayers.join(",\n")}\n]);\nexport const artworkURL = id => artwork.get(id)?.();\nexport const artworkLayers = id => layerArtwork.get(id)?.();\nexport const artworkSceneLayers = id => sceneLayerArtwork.get(id)?.();\nexport const artworkFrameLayers = id => frameLayerArtwork.get(id)?.();\n`);
 
 // Frame entries ship as standalone scripts for hosts that run one effect inside an isolated frame.
 // Hosts admit at most 32 KiB of text that the HTML parser passes through unchanged up to the

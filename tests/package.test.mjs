@@ -6,6 +6,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "postcss";
 import { decorationPacks } from "../dist/catalog.js";
+import { artworkFrameLayers } from "../dist/pack-data.js";
 
 test("standalone npm tarball includes the full signed-pack source layout and calendar exports", t => {
   const cwd = fileURLToPath(new URL("../", import.meta.url));
@@ -42,11 +43,14 @@ test("standalone npm tarball includes the full signed-pack source layout and cal
       }
       // Only an effect that declares a script ships a frame entry.
       if (effect.script) assert.ok(files.has(`dist/frames/${effect.id}.js`), effect.id);
+      // Every perimeter plate the registry points at is inside the tarball, and no unregistered plate ships.
+      assert.deepEqual(["top", "left", "right", "bottom"].filter(side => files.has(`${location}${effect.id}-${side}.png`)),
+        Object.keys(artworkFrameLayers(effect.id) ?? {}), effect.id);
     }
     assert.deepEqual([...files].filter(file => file.startsWith("dist/frames/")).sort(),
       effects.filter(effect => effect.script).map(effect => `dist/frames/${effect.id}.js`).sort());
   }
-  for (const file of ["calendar-widget.js", "calendar-widget.d.ts", "calendar-widget.css", "style.css"]) {
+  for (const file of ["calendar-widget.js", "calendar-widget.d.ts", "calendar-widget.css", "style.css", "perimeter.js", "perimeter.d.ts", "perimeter.css"]) {
     assert.ok(files.has("dist/" + file));
   }
 });

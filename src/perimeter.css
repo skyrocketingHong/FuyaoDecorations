@@ -1,0 +1,93 @@
+/* The perimeter frames of every effect in a module container share one stage directly below the
+   decoration layers (z-index 40). Inside it a frame takes the z-index of its tier. The host only
+   places the container above its own top layer; layer.css dims the stage like a layer and blends
+   the frames of the tiers that share the container. */
+.fuyao-perimeter-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  pointer-events: none;
+}
+.fuyao-perimeter-frame {
+  --fuyao-frame-phase: 0s;
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+}
+/* Frames stack by tier: season under solar term under festival. */
+.fuyao-perimeter-frame[data-frame-tier="season"] { z-index: 1; }
+.fuyao-perimeter-frame[data-frame-tier="solar"] { z-index: 2; }
+.fuyao-perimeter-frame[data-frame-tier="festival"] { z-index: 3; }
+.fuyao-perimeter-frame[data-paused] { visibility: hidden; }
+.fuyao-perimeter-frame[data-paused] *,
+html[data-motion-paused="true"] .fuyao-perimeter-frame * { animation-play-state: paused !important; }
+.fuyao-perimeter-frame[data-reduced] * { animation: none !important; }
+
+.fuyao-perimeter-frame > img {
+  position: absolute;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+/* Wide displays cap the band at 24vh, which keeps its ends clear of the navigation bar text. */
+.fuyao-perimeter-frame > .perimeter-top {
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: auto;
+  max-height: 24vh;
+  object-position: top;
+  transform-origin: 50% 0%;
+}
+.fuyao-perimeter-frame > .perimeter-left,
+.fuyao-perimeter-frame > .perimeter-right {
+  inset: 50% auto auto 0;
+  translate: 0 -50%;
+  height: clamp(200px, 52vh, 440px);
+  width: auto;
+  max-width: 14vw;
+}
+.fuyao-perimeter-frame > .perimeter-left { transform-origin: 0% 50%; }
+.fuyao-perimeter-frame > .perimeter-right { inset: 50% 0 auto auto; transform-origin: 100% 50%; }
+/* The responsive width of the pond banks in summer-pond.css: natural size, never taller than 24vh. */
+.fuyao-perimeter-frame > .perimeter-bottom {
+  inset: auto 0 0 0;
+  width: min(100%, 1280px, 128vh);
+  height: auto;
+  margin-inline: auto;
+  object-position: bottom;
+  transform-origin: 50% 100%;
+}
+
+@media (max-width: 640px) {
+  .fuyao-perimeter-frame > .perimeter-left,
+  .fuyao-perimeter-frame > .perimeter-right { max-width: 12vw; opacity: .72; }
+  .fuyao-perimeter-frame > .perimeter-bottom { inset-inline: -10%; width: 120%; }
+}
+
+/* A slow breeze in the plates. Reduced motion leaves the plates in place and still. */
+@media (prefers-reduced-motion: no-preference) {
+  .fuyao-perimeter-frame { transition: opacity 450ms ease-in-out, filter 450ms ease-in-out; }
+  .fuyao-perimeter-frame > .perimeter-top { animation: perimeter-sway 11s ease-in-out var(--fuyao-frame-phase) infinite; }
+  .fuyao-perimeter-frame > .perimeter-left { animation: perimeter-sway-side 9.6s ease-in-out var(--fuyao-frame-phase) infinite; }
+  .fuyao-perimeter-frame > .perimeter-right {
+    animation: perimeter-sway-side 10.8s ease-in-out calc(var(--fuyao-frame-phase) - 3.7s) infinite;
+  }
+  .fuyao-perimeter-frame > .perimeter-bottom {
+    animation: perimeter-breathe 12.4s ease-in-out var(--fuyao-frame-phase) infinite;
+  }
+}
+@keyframes perimeter-sway {
+  0%, 100% { transform: skewX(-.45deg) translateY(-2px); }
+  50% { transform: skewX(.45deg) translateY(2px); }
+}
+@keyframes perimeter-sway-side {
+  0%, 100% { transform: rotate(-.9deg) translateY(-3px); }
+  50% { transform: rotate(.9deg) translateY(3px); }
+}
+@keyframes perimeter-breathe {
+  0%, 100% { transform: skewX(-.4deg) scaleY(.995); }
+  50% { transform: skewX(.4deg) scaleY(1.003); }
+}

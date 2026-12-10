@@ -1,7 +1,8 @@
-import { hasDecoration, supportsReducedMotion } from "./catalog.js";
-import { artworkLayers, artworkSceneLayers, artworkURL, type ArtworkLayers } from "./pack-data.js";
+import { frameTier, hasDecoration, isMotionOnly, supportsReducedMotion } from "./catalog.js";
+import { artworkFrameLayers, artworkLayers, artworkSceneLayers, artworkURL, type ArtworkLayers } from "./pack-data.js";
 import { startFireworks } from "./fireworks.js";
 import { allocateDecorationCorners, isOppositeDecorationSide, preferredDecorationCorner, shouldMirrorDecoration, type DecorationCorner } from "./placement.js";
+import { mountPerimeterFrame, unmountPerimeterFrame } from "./perimeter.js";
 import { createSeasonalScene, isSeasonalEffect } from "./seasonal.js";
 import { mountSnowfall } from "./snow.js";
 
@@ -119,6 +120,7 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
   const layer = doc.createElement("div");
   layer.className = "fuyao-decoration";
   layer.dataset.fuyaoEffect = id;
+  layer.dataset.frameTier = frameTier(id);
   layer.setAttribute("aria-hidden", "true");
   layer.inert = true;
   host.append(layer);
@@ -131,10 +133,12 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
   let paused = options.paused ?? false;
   let waitingForCorner = preferred !== undefined;
   let motion: DecorationHandle | undefined;
+  let frame: HTMLElement | undefined;
 
   function display() {
     const hidden = paused || doc.hidden || waitingForCorner;
     layer.toggleAttribute("data-paused", hidden);
+    frame?.toggleAttribute("data-paused", hidden);
     motion?.setPaused(hidden);
   }
 
@@ -145,21 +149,34 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
     const reduced = options.reducedMotion ?? media?.matches ?? false;
     layer.toggleAttribute("data-reduced", reduced);
     layer.hidden = !!forced?.matches || (reduced && !supportsReducedMotion(id));
-    if (layer.hidden) return;
-    if (id === "snowfall") {
-      motion = mountSnowfall(layer);
-    } else {
-      if (id === "fireworks" && !reduced) {
-        const canvas = doc.createElement("canvas");
-        canvas.className = "decoration-fireworks";
-        scene.append(canvas);
-        const fireworks = startFireworks(canvas);
-        if (fireworks) motion = { setPaused: fireworks.pause, destroy: fireworks.stop };
+    // The frame outlives a re-render. It leaves with a hidden layer or a destroyed handle.
+    if (layer.hidden) {
+      if (frame) unmountPerimeterFrame(frame);
+      frame = undefined;
+      return;
+    }
+    const frameLayers = options.assetUrl ? undefined : artworkFrameLayers(id);
+    if (frameLayers && !frame) frame = mountPerimeterFrame(host, id, frameLayers, frameTier(id));
+    frame?.toggleAttribute("data-reduced", reduced);
+    // Under reduced motion an effect that is motion only keeps its plates and nothing else.
+    if (!reduced || !isMotionOnly(id)) {
+      if (id === "snowfall") {
+        // The plates along an edge take over the corner frost that was drawn there.
+        const edges = (["top", "bottom"] as const).filter(side => frameLayers?.[side]);
+        motion = mountSnowfall(layer, undefined, edges);
+      } else {
+        if (id === "fireworks" && !reduced) {
+          const canvas = doc.createElement("canvas");
+          canvas.className = "decoration-fireworks";
+          scene.append(canvas);
+          const fireworks = startFireworks(canvas);
+          if (fireworks) motion = { setPaused: fireworks.pause, destroy: fireworks.stop };
+        }
+        const url = options.assetUrl ?? artworkURL(id);
+        const layers = options.assetUrl ? undefined : artworkLayers(id);
+        const sceneLayers = options.assetUrl ? undefined : artworkSceneLayers(id);
+        if (url) scene.append(illustration(doc, id, url, layers, sceneLayers));
       }
-      const url = options.assetUrl ?? artworkURL(id);
-      const layers = options.assetUrl ? undefined : artworkLayers(id);
-      const sceneLayers = options.assetUrl ? undefined : artworkSceneLayers(id);
-      if (url) scene.append(illustration(doc, id, url, layers, sceneLayers));
     }
     display();
   }
@@ -191,6 +208,7 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
       doc.removeEventListener("visibilitychange", display);
       motion?.destroy();
       motion = undefined;
+      if (frame) unmountPerimeterFrame(frame);
       layer.remove();
       releaseCorner?.();
     },
