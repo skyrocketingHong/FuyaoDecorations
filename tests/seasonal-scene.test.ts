@@ -119,6 +119,47 @@ void test("夏季荷塘只含固定岸景图层，蛙、蜻蜓及水纹可独立
   }
 });
 
+const pngAtlas = "https://example.test/seasonal.png?no-inline";
+const buildPng = (effect: SeasonalEffect, layers?: Record<string, string>) =>
+  createSeasonalScene(fakeDocument, effect, pngAtlas, layers) as unknown as SceneNode;
+
+for (const effect of ["spring-blossoms", "autumn-leaves"] as const) {
+  void test(`${effect} 的八格工笔透明 PNG 在宽窄屏均覆盖全部分类`, t => {
+    let seed = 919;
+    t.mock.method(Math, "random", () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    });
+    const stage = buildPng(effect);
+    assert.equal(stage.attributes.get("data-season-atlas"), "png");
+    assert.equal(stage.properties.get("--season-atlas"), `url("${pngAtlas}")`);
+    assert.equal(stage.properties.get("--season-arts"), "8");
+    assert.equal(stage.children.length, effect === "spring-blossoms" ? 36 : 32);
+    const expectedPos = Array.from({ length: 8 }, (_, i) => `${(i * 100 / 7).toFixed(4)}% 50%`);
+    const narrow = stage.children.filter((_, index) => index % 2 === 0);
+    assert.deepEqual(new Set(narrow.map(node => node.properties.get("--season-pos"))), new Set(expectedPos));
+    assert.ok(stage.children.some(node => node.className.includes("season-glide")));
+  });
+}
+
+void test("夏季荷塘 PNG 分层模式包含游动锦鲤、荷叶、荷花、蛙、水花与蜻蜓独立图层", () => {
+  const keys = ["base", "ripples", "koi", "leaves", "flowers", "splash", "frog", "frog-air", "wings", "dragonfly"];
+  const layerUrls = Object.fromEntries(keys.map(k => [k, `https://example.test/summer-pond-${k}.png`]));
+  const stage = buildPng("summer-pond", layerUrls);
+  assert.equal(stage.className, "season-pond");
+  assert.equal(stage.children.length, 2);
+  for (const bank of stage.children) {
+    const images = bank.children.flatMap(node => node.tag === "img" ? [node] : node.children);
+    assert.deepEqual(images.map(n => n.className), [
+      "pond-still", "pond-base", "pond-ripples", "pond-koi", "pond-leaves", "pond-flowers",
+      "pond-splash", "pond-splash-return", "pond-frog", "pond-frog-air", "pond-wings", "pond-dragonfly",
+    ]);
+    assert.equal(images.find(n => n.className === "pond-still")?.src, pngAtlas);
+    assert.equal(images.find(n => n.className === "pond-koi")?.src, layerUrls.koi);
+    assert.equal(images.find(n => n.className === "pond-splash-return")?.src, layerUrls.splash);
+  }
+});
+
 void test("荷塘减动时展示静态岸景，宽矮屏才启用第二岸，暂停涵盖蜻蜓飞行容器", () => {
   const css = sheet("summer-pond");
   const displays: { selector: string; media: string; value: string }[] = [];

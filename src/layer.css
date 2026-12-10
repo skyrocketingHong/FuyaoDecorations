@@ -15,7 +15,7 @@
 .fuyao-decoration[data-reduced] * { animation: none !important; }
 /* Hide motion layers via zero-specificity :where() instead of HTML [hidden] so host cascade layers
    (e.g. Tailwind CSS v4 @layer base [hidden] { display: none !important }) cannot suppress them. */
-.fuyao-decoration :where(.holiday-base, .holiday-detail, .term-base, .term-detail, .pond-base, .pond-ripples, .pond-leaves, .pond-flowers, .pond-splash, .pond-splash-return, .pond-frog, .pond-frog-air, .pond-wings, .pond-dragonfly) {
+.fuyao-decoration :where(.holiday-base, .holiday-detail, .term-base, .term-detail, .pond-base, .pond-ripples, .pond-koi, .pond-leaves, .pond-flowers, .pond-splash, .pond-splash-return, .pond-frog, .pond-frog-air, .pond-wings, .pond-dragonfly) {
   display: none;
 }
 .fuyao-decoration > .fuyao-corner-scene {
@@ -67,7 +67,7 @@
 @media (forced-colors: none) {
   :root:has(.fuyao-decoration[data-fuyao-effect="memorial-day"]:not([hidden], [data-paused])) { filter: grayscale(1); }
 }
-.fuyao-decoration[data-reduced] :is(.holiday-base, .holiday-detail, .term-base, .term-detail, .pond-base, .pond-ripples, .pond-leaves, .pond-flowers, .pond-splash, .pond-splash-return, .pond-frog, .pond-frog-air, .pond-flight) {
+.fuyao-decoration[data-reduced] :is(.holiday-base, .holiday-detail, .term-base, .term-detail, .pond-base, .pond-ripples, .pond-koi, .pond-leaves, .pond-flowers, .pond-splash, .pond-splash-return, .pond-frog, .pond-frog-air, .pond-flight) {
   display: none !important;
 }
 .fuyao-decoration[data-reduced] :is(.holiday-still, .term-still, .pond-still) { display: block !important; }

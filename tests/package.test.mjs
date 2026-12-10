@@ -30,9 +30,15 @@ test("standalone npm tarball includes the full signed-pack source layout and cal
         const hasPng = files.has(location + effect.id + ".png");
         const hasSvg = files.has(location + effect.id + ".svg");
         assert.notEqual(hasPng, hasSvg, effect.id);
-        const hasBase = files.has(location + effect.id + "-base.png");
-        const hasDetail = files.has(location + effect.id + "-detail.png");
-        assert.equal(hasBase, hasDetail, effect.id);
+        if (effect.id === "summer-pond") {
+          for (const layer of ["base", "ripples", "koi", "leaves", "flowers", "splash", "frog", "frog-air", "dragonfly", "wings"]) {
+            assert.ok(files.has(`${location}summer-pond-${layer}.png`), layer);
+          }
+        } else {
+          const hasBase = files.has(location + effect.id + "-base.png");
+          const hasDetail = files.has(location + effect.id + "-detail.png");
+          assert.equal(hasBase, hasDetail, effect.id);
+        }
       }
       // Only an effect that declares a script ships a frame entry.
       if (effect.script) assert.ok(files.has(`dist/frames/${effect.id}.js`), effect.id);

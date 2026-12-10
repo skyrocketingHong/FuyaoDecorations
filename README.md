@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>Seasonal decoration layers, festival artwork and a monthly schedule calendar for browser applications.</p>
-  <img alt="npm package version 27.1.8" src="https://img.shields.io/badge/version-27.1.8-blue">
+  <img alt="npm package version 27.1.9" src="https://img.shields.io/badge/version-27.1.9-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -15,8 +15,8 @@ Build and pack with Node 22.13 or newer and `tar`. `npm run pack` writes the npm
 npm ci
 npm test
 npm run pack
-# Copy dist/fuyao-decorations-27.1.8.tgz to the consuming application's vendor directory, then run there.
-npm install --save-exact ./vendor/fuyao-decorations-27.1.8.tgz
+# Copy dist/fuyao-decorations-27.1.9.tgz to the consuming application's vendor directory, then run there.
+npm install --save-exact ./vendor/fuyao-decorations-27.1.9.tgz
 ```
 
 ```ts
@@ -54,9 +54,9 @@ Extract `dist/fuyao-decorations-browser-<version>.tgz` or run `npm run build:bro
 
 ```sh
 # Run as the operator who owns the trusted serving directory.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.8
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.9
 # On rollback, point to a complete release already installed in versions/.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.8
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.9
 ```
 
 The publisher verifies file checksums and atomically replaces `current.json`; a version already installed can only be activated again with identical contents. Serve the pointer with `Cache-Control: no-store` and versioned files with immutable caching. Hosts read `current.json` once per document, then load `versions/<version>/index.js` and `versions/<version>/style.css` before enabling the release. Keep prior versions available for open pages and rollback. FuyaoManager uses its bundled package as a fallback. Serve releases from an operator-owned directory outside website builds and user uploads.

@@ -3,7 +3,7 @@
 <div align="center">
   <h1>FuyaoDecorations</h1>
   <p>适用于浏览器应用的四季动效、节庆插画和装饰排班月历。</p>
-  <img alt="npm 版本 27.1.8" src="https://img.shields.io/badge/version-27.1.8-blue">
+  <img alt="npm 版本 27.1.9" src="https://img.shields.io/badge/version-27.1.9-blue">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
 </div>
 
@@ -15,8 +15,8 @@
 npm ci
 npm test
 npm run pack
-# 将 dist/fuyao-decorations-27.1.8.tgz 复制到使用方的 vendor 目录，再在使用方目录运行。
-npm install --save-exact ./vendor/fuyao-decorations-27.1.8.tgz
+# 将 dist/fuyao-decorations-27.1.9.tgz 复制到使用方的 vendor 目录，再在使用方目录运行。
+npm install --save-exact ./vendor/fuyao-decorations-27.1.9.tgz
 ```
 
 ```ts
@@ -54,9 +54,9 @@ snow.destroy();
 
 ```sh
 # 以受信发布目录的运维账号执行。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.8
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.1.9
 # 回滚时指定 versions/ 下已安装的完整历史版本。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.8
+node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.1.9
 ```
 
 发布工具校验文件摘要并原子替换 `current.json`。重新激活已安装的同版本时，文件内容必须一致。指针使用 `Cache-Control: no-store`，版本化文件可长期缓存。宿主为每份页面文档读取一次指针，加载 `versions/<版本>/index.js` 和 `versions/<版本>/style.css` 后启用该版本。保留历史版本以供已打开的页面和回滚使用。FuyaoManager 加载失败时使用随站内置包。发布目录由运维管理，独立于网站构建目录和用户上传目录。

@@ -1,23 +1,37 @@
-/* The complete first tile is also the fallback art on earlier robot hosts. */
-body[data-decoration-parts] > .decoration-illustration { position: absolute; top: 12%; right: 7%; width: 26px; height: auto; }
+/* The first tile of the 8-sprite gongbi PNG strip doubles as fallback art on earlier robot hosts. */
+body[data-decoration-parts] > .decoration-illustration {
+  position: absolute; top: 12%; right: 7%; width: 26px; aspect-ratio: 1; object-fit: cover; object-position: 0% 50%;
+}
 .spring-blossoms { display: none; position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .spring-blossoms .season-particle { position: absolute; top: -48px; aspect-ratio: 1; }
 .spring-blossoms :is(.season-sway, .season-face) { display: block; width: 100%; height: 100%; }
 .spring-blossoms .season-face { background: var(--season-face) center / contain no-repeat; transform-origin: 55% 62%; }
+.spring-blossoms[data-season-atlas="png"] .season-face {
+  background-image: var(--season-atlas);
+  background-repeat: no-repeat;
+  background-size: calc(var(--season-arts, 8) * 100%) 100%;
+  background-position: var(--season-pos, 0% 50%);
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .spring-blossoms { display: block; }
   .spring-blossoms .season-particle { animation: blossom-descent 21s linear infinite; }
   .spring-blossoms .season-sway { animation: blossom-breeze 7s ease-in-out infinite; }
   .spring-blossoms .season-face { animation: blossom-turn 6s ease-in-out infinite; }
-}
-@media (prefers-reduced-motion: no-preference) {
   .spring-blossoms .season-floret .season-face { animation-name: blossom-rock; }
+  .spring-blossoms .season-glide .season-face { animation-name: blossom-flutter; }
 }
 @keyframes blossom-rock {
   0%, 100% { transform: rotate(var(--season-tilt)) scaleX(.98); }
   36% { transform: rotate(calc(var(--season-tilt) - 24deg)) scaleX(.84); }
   72% { transform: rotate(calc(var(--season-tilt) + 15deg)) scaleX(.90); }
+}
+@keyframes blossom-flutter {
+  0%, 100% { transform: rotate(calc(var(--season-tilt) * .35 - 8deg)) scaleX(.98) scaleY(1); }
+  18% { transform: rotate(calc(var(--season-tilt) * .35 + 6deg)) scaleX(.56) scaleY(.94); }
+  38% { transform: rotate(calc(var(--season-tilt) * .35 - 10deg)) scaleX(1) scaleY(1); }
+  58% { transform: rotate(calc(var(--season-tilt) * .35 + 8deg)) scaleX(.60) scaleY(.95); }
+  78% { transform: rotate(calc(var(--season-tilt) * .35 - 5deg)) scaleX(.96) scaleY(1); }
 }
 @media (max-width: 767px) {
   .spring-blossoms .season-particle:nth-child(even) { display: none; }

@@ -1,22 +1,35 @@
-body[data-decoration-parts] > .decoration-illustration { position: absolute; top: 14%; left: 8%; width: 34px; height: auto; }
+/* The first tile of the 8-sprite gongbi PNG strip doubles as fallback art on earlier robot hosts. */
+body[data-decoration-parts] > .decoration-illustration {
+  position: absolute; top: 14%; left: 8%; width: 34px; aspect-ratio: 1; object-fit: cover; object-position: 0% 50%;
+}
 .autumn-leaves { display: none; position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .autumn-leaves .season-particle { position: absolute; top: -56px; aspect-ratio: 1; }
 .autumn-leaves :is(.season-sway, .season-face) { display: block; width: 100%; height: 100%; }
 .autumn-leaves .season-face { background: var(--season-face) center / contain no-repeat; transform-origin: 49% 57%; }
+.autumn-leaves[data-season-atlas="png"] .season-face {
+  background-image: var(--season-atlas);
+  background-repeat: no-repeat;
+  background-size: calc(var(--season-arts, 8) * 100%) 100%;
+  background-position: var(--season-pos, 0% 50%);
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .autumn-leaves { display: block; }
   .autumn-leaves .season-particle { animation: autumn-descent 20s linear infinite; }
   .autumn-leaves .season-sway { animation: autumn-eddy 8s ease-in-out infinite; }
   .autumn-leaves .season-face { animation: autumn-bank 7s ease-in-out infinite; }
-}
-@media (prefers-reduced-motion: no-preference) {
   .autumn-leaves .season-floret .season-face { animation-name: osmanthus-turn; }
+  .autumn-leaves .season-glide .season-face { animation-name: reed-drift; }
 }
 @keyframes osmanthus-turn {
   0%, 100% { transform: rotate(var(--season-tilt)) scaleX(.85); }
   44% { transform: rotate(calc(var(--season-tilt) - 36deg)) scaleX(.96); }
   72% { transform: rotate(calc(var(--season-tilt) - 14deg)) scaleX(.64); }
+}
+@keyframes reed-drift {
+  0%, 100% { transform: rotate(calc(var(--season-tilt) * .5 - 14deg)) scaleX(.96); }
+  34% { transform: rotate(calc(var(--season-tilt) * .5 + 18deg)) scaleX(.82); }
+  68% { transform: rotate(calc(var(--season-tilt) * .5 - 22deg)) scaleX(.90); }
 }
 @media (max-width: 767px) {
   .autumn-leaves .season-particle:nth-child(even) { display: none; }

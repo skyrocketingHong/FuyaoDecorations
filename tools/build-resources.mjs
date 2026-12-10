@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile, copyFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import postcss from "postcss";
@@ -10,6 +10,7 @@ await mkdir(dist, { recursive: true });
 const read = file => readFile(new URL(file, root), "utf8");
 const assets = [];
 const layers = [];
+const sceneLayers = [];
 const ids = new Set();
 let stylesheet = await read("src/layer.css") + "\n" + await read("src/snow.css");
 
@@ -30,6 +31,7 @@ function scopedStyle(source, id) {
 
 const id = "decoration.seasonal";
 const directory = `packs/${id}/assets`;
+const assetEntries = (await readdir(new URL(directory, root))).sort();
 const { effects } = JSON.parse(await read(`${directory}/decorations.json`));
 for (const effect of effects) {
   if (!/^[a-z][a-z0-9-]*$/.test(effect.id) || ids.has(effect.id)) throw new Error(`Invalid or duplicate effect: ${effect.id}`);
@@ -43,13 +45,25 @@ for (const effect of effects) {
     const path = hasPng ? pngPath : svgPath;
     await readFile(new URL(path, root));
     assets.push(`  [${JSON.stringify(effect.id)}, () => new URL(${JSON.stringify("../" + path + "?no-inline")}, import.meta.url).href]`);
+    const prefix = `${effect.id}-`;
+    const extraPngs = hasPng
+      ? assetEntries.filter(name => name.startsWith(prefix) && name.endsWith(".png"))
+      : [];
     const basePath = `${directory}/${effect.id}-base.png`;
     const detailPath = `${directory}/${effect.id}-detail.png`;
     const hasBase = existsSync(new URL(basePath, root));
     const hasDetail = existsSync(new URL(detailPath, root));
-    if (hasBase !== hasDetail) throw new Error(`Incomplete PNG animation layer pair: ${effect.id}`);
-    if (hasBase && hasDetail) {
+    if (hasBase && hasDetail && extraPngs.length === 2) {
       layers.push(`  [${JSON.stringify(effect.id)}, () => ({ base: new URL(${JSON.stringify("../" + basePath + "?no-inline")}, import.meta.url).href, detail: new URL(${JSON.stringify("../" + detailPath + "?no-inline")}, import.meta.url).href })]`);
+    } else if (extraPngs.length > 0) {
+      if (hasBase !== hasDetail && extraPngs.length <= 2) {
+        throw new Error(`Incomplete PNG animation layer pair: ${effect.id}`);
+      }
+      const entries = extraPngs.map(name => {
+        const layerKey = name.slice(prefix.length, -4);
+        return `${JSON.stringify(layerKey)}: new URL(${JSON.stringify(`../${directory}/${name}?no-inline`)}, import.meta.url).href`;
+      });
+      sceneLayers.push(`  [${JSON.stringify(effect.id)}, () => ({ ${entries.join(", ")} })]`);
     }
   }
   if (effect.presentation !== "snow") stylesheet += "\n" + scopedStyle(await read(`${directory}/${effect.id}.css`), effect.id);
@@ -58,7 +72,7 @@ await writeFile(new URL("style.css", dist), stylesheet);
 for (const sheet of ["snow.css", "calendar-widget.css"]) {
   await copyFile(new URL(`src/${sheet}`, root), new URL(sheet, dist));
 }
-await writeFile(new URL("pack-data.js", dist), `// Generated from the seasonal decoration manifest.\nexport const packs = ${JSON.stringify([{ id, effects }])};\nconst artwork = new Map([\n${assets.join(",\n")}\n]);\nconst layerArtwork = new Map([\n${layers.join(",\n")}\n]);\nexport const artworkURL = id => artwork.get(id)?.();\nexport const artworkLayers = id => layerArtwork.get(id)?.();\n`);
+await writeFile(new URL("pack-data.js", dist), `// Generated from the seasonal decoration manifest.\nexport const packs = ${JSON.stringify([{ id, effects }])};\nconst artwork = new Map([\n${assets.join(",\n")}\n]);\nconst layerArtwork = new Map([\n${layers.join(",\n")}\n]);\nconst sceneLayerArtwork = new Map([\n${sceneLayers.join(",\n")}\n]);\nexport const artworkURL = id => artwork.get(id)?.();\nexport const artworkLayers = id => layerArtwork.get(id)?.();\nexport const artworkSceneLayers = id => sceneLayerArtwork.get(id)?.();\n`);
 
 // Frame entries ship as standalone scripts for hosts that run one effect inside an isolated frame.
 // Hosts admit at most 32 KiB of text that the HTML parser passes through unchanged up to the

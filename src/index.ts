@@ -1,5 +1,5 @@
 import { hasDecoration, supportsReducedMotion } from "./catalog.js";
-import { artworkLayers, artworkURL, type ArtworkLayers } from "./pack-data.js";
+import { artworkLayers, artworkSceneLayers, artworkURL, type ArtworkLayers } from "./pack-data.js";
 import { startFireworks } from "./fireworks.js";
 import { allocateDecorationCorners, isOppositeDecorationSide, preferredDecorationCorner, shouldMirrorDecoration, type DecorationCorner } from "./placement.js";
 import { createSeasonalScene, isSeasonalEffect } from "./seasonal.js";
@@ -56,9 +56,15 @@ function registerCornerLayer(doc: Document, layer: CornerLayer) {
   };
 }
 
-function illustration(doc: Document, id: string, src: string, layers?: ArtworkLayers) {
+function illustration(
+  doc: Document,
+  id: string,
+  src: string,
+  layers?: ArtworkLayers,
+  sceneLayers?: Readonly<Record<string, string>>,
+) {
   if (isSeasonalEffect(id)) {
-    const stage = createSeasonalScene(doc, id, src);
+    const stage = createSeasonalScene(doc, id, src, sceneLayers);
     // Avoid HTML [hidden] on motion layers: Tailwind CSS v4 sets `[hidden] { display: none !important }`
     // inside `@layer base`, which overrides unlayered `display: block` rules in CSS Cascade Layers.
     for (const node of stage.querySelectorAll<HTMLElement>("[hidden]")) node.hidden = false;
@@ -152,7 +158,8 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
       }
       const url = options.assetUrl ?? artworkURL(id);
       const layers = options.assetUrl ? undefined : artworkLayers(id);
-      if (url) scene.append(illustration(doc, id, url, layers));
+      const sceneLayers = options.assetUrl ? undefined : artworkSceneLayers(id);
+      if (url) scene.append(illustration(doc, id, url, layers, sceneLayers));
     }
     display();
   }

@@ -24,7 +24,7 @@ test("layers coexist and keep their nodes when paused or removed in any order", 
   assert.ok(crystal);
   assert.equal(host.children.length, 3);
   assert.ok(host.querySelector('.pond-bank .pond-frog-air'));
-  assert.equal(host.querySelectorAll('.autumn-leaves .season-particle').length, 28);
+  assert.equal(host.querySelectorAll('.autumn-leaves .season-particle').length, 32);
   winter.setPaused(true);
   assert.equal(host.querySelector(".platform-snow-crystal"), crystal);
   summer.destroy();
@@ -184,9 +184,23 @@ test("transparent PNG decorations wire layered motion plates while preserving SV
     assert.equal(fallbackScene.querySelector("[hidden]"), null);
 
     const pond = mountDecoration(host, "summer-pond");
+    const spring = mountDecoration(host, "spring-blossoms");
+    const autumn = mountDecoration(host, "autumn-leaves");
     try {
-      assert.equal(host.querySelector('[data-fuyao-effect="summer-pond"] [hidden]'), null);
+      const pondRoot = host.querySelector('[data-fuyao-effect="summer-pond"]');
+      assert.equal(pondRoot.querySelector("[hidden]"), null);
+      assert.match(pondRoot.querySelector(".pond-still").getAttribute("src"), /summer-pond\.png\?no-inline$/);
+      assert.match(pondRoot.querySelector(".pond-koi").getAttribute("src"), /summer-pond-koi\.png\?no-inline$/);
+      assert.match(pondRoot.querySelector(".pond-frog-air").getAttribute("src"), /summer-pond-frog-air\.png\?no-inline$/);
+      const springStage = host.querySelector('[data-fuyao-effect="spring-blossoms"] .spring-blossoms');
+      assert.equal(springStage.getAttribute("data-season-atlas"), "png");
+      assert.match(springStage.style.getPropertyValue("--season-atlas"), /spring-blossoms\.png\?no-inline/);
+      const autumnStage = host.querySelector('[data-fuyao-effect="autumn-leaves"] .autumn-leaves');
+      assert.equal(autumnStage.getAttribute("data-season-atlas"), "png");
+      assert.match(autumnStage.style.getPropertyValue("--season-atlas"), /autumn-leaves\.png\?no-inline/);
     } finally {
+      autumn.destroy();
+      spring.destroy();
       pond.destroy();
     }
   } finally {
