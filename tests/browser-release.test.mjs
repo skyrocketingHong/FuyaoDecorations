@@ -38,6 +38,14 @@ test("browser releases are self-contained, activate atomically and keep older as
   const detailAsset = new URL(page.window.document.querySelector(".holiday-detail").src);
   assert.match(baseAsset.pathname, /\/versions\/27\.0\.1\/packs\/decoration\.seasonal\/assets\/winter-village-base\.png$/);
   assert.match(detailAsset.pathname, /\/versions\/27\.0\.1\/packs\/decoration\.seasonal\/assets\/winter-village-detail\.png$/);
+  const pond = initial.mountDecoration(page.window.document.body, "summer-pond", { reducedMotion: false });
+  t.after(() => pond.destroy());
+  const pondUrls = new Set([...page.window.document.querySelectorAll('[data-fuyao-effect="summer-pond"] img')].map(img => img.src));
+  for (const suffix of ["", "-base", "-ripples", "-koi", "-leaves", "-flowers", "-splash", "-frog", "-frog-air", "-dragonfly", "-wings"]) {
+    const match = [...pondUrls].find(src => new URL(src).pathname.endsWith(`/versions/27.0.1/packs/decoration.seasonal/assets/summer-pond${suffix}.png`));
+    assert.ok(match, `missing summer-pond${suffix}.png in browser release`);
+    await access(fileURLToPath(new URL(match)));
+  }
   assert.ok(initial.decorationPacks.length > 0 && typeof initial.selectDecorationRules === "function");
   assert.equal(typeof initial.mountDecorationCalendar, "function");
   assert.equal(typeof initial.supportsReducedMotion, "function");

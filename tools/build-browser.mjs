@@ -1,6 +1,5 @@
 import { build } from "esbuild";
-import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { decorationPacks } from "../dist/catalog.js";
@@ -32,11 +31,16 @@ export async function buildBrowser(directory, version) {
     const assets = `packs/${id}/assets`;
     const destination = join(directory, assets);
     await mkdir(destination, { recursive: true });
+    const entries = (await readdir(source(assets))).sort();
     for (const effect of effects) {
       if (!effect.illustration) continue;
-      for (const suffix of [".png", "-base.png", "-detail.png", ".svg"]) {
-        const file = `${effect.id}${suffix}`;
-        if (existsSync(source(`${assets}/${file}`))) await cp(source(`${assets}/${file}`), join(destination, file));
+      const prefix = `${effect.id}-`;
+      const files = entries.filter(
+        name => name === `${effect.id}.png` || name === `${effect.id}.svg` || (name.startsWith(prefix) && name.endsWith(".png")),
+      );
+      if (files.length === 0) throw new Error(`Missing illustration assets for browser release: ${effect.id}`);
+      for (const file of files) {
+        await cp(source(`${assets}/${file}`), join(destination, file));
       }
     }
   }
