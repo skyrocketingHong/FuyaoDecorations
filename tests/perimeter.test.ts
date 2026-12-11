@@ -66,14 +66,27 @@ void test("周界台紧贴装饰图层下方，周界容器按 season、solar、
   for (const prop of ["pointer-events", "user-select"]) assert.equal(frame.decls.get(prop), "none", prop);
 });
 
-void test("四块边饰按约定贴边：顶部限高 24vh，两侧竖向居中并在窄屏收窄，底部沿用荷塘岸景的响应宽度", () => {
-  const top = declaration(".perimeter-top", "max-height");
+void test("顶边与底边各由左右两半贴边：宽屏断点之下只显示左半并铺满整条边，两侧竖向居中并在窄屏收窄", () => {
+  // Below the wide breakpoints one half spans the whole edge at its own proportions. Nothing caps its
+  // height or centres it, so a tall plate never shrinks away from the ends of the edge.
+  const spanning = (name: string) => {
+    const rule = only(`.fuyao-perimeter-frame > ${name}`);
+    assert.equal(rule.media, "");
+    assert.equal(rule.decls.get("width"), "100%");
+    assert.equal(rule.decls.get("height"), "auto");
+    for (const prop of ["max-height", "max-width", "margin-inline", "mask-image"]) assert.equal(rule.decls.has(prop), false, `${name} { ${prop} }`);
+    return rule;
+  };
+  const withheld = (name: string) => {
+    const rule = only(`.fuyao-perimeter-frame > ${name}`);
+    assert.equal(rule.media, "");
+    assert.deepEqual([...rule.decls], [["display", "none"]]);
+  };
+  const top = spanning(".perimeter-top-left");
   assert.equal(top.decls.get("inset"), "0 0 auto 0");
-  assert.equal(top.decls.get("width"), "100%");
-  assert.equal(top.decls.get("height"), "auto");
-  assert.equal(top.decls.get("max-height"), "24vh");
   assert.equal(top.decls.get("object-position"), "top");
   assert.equal(top.decls.get("transform-origin"), "50% 0%");
+  withheld(".perimeter-top-right");
 
   for (const side of ["left", "right"]) {
     const size = declaration(`.perimeter-${side}`, "max-width");
@@ -88,11 +101,13 @@ void test("四块边饰按约定贴边：顶部限高 24vh，两侧竖向居中�
   assert.equal(right.decls.get("inset"), "50% 0 auto auto");
   assert.equal(right.decls.get("transform-origin"), "100% 50%");
 
-  const bottom = declaration(".perimeter-bottom", "width");
+  const bottom = spanning(".perimeter-bottom-left");
   assert.equal(bottom.decls.get("inset"), "auto 0 0 0");
-  assert.equal(bottom.decls.get("width"), "min(100%, 1280px, 128vh)");
-  assert.equal(bottom.decls.get("height"), "auto");
+  assert.equal(bottom.decls.get("object-position"), "bottom");
   assert.equal(bottom.decls.get("transform-origin"), "50% 100%");
+  withheld(".perimeter-bottom-right");
+  // The former centred single plates are gone.
+  for (const name of [".perimeter-top", ".perimeter-bottom"]) assert.equal(plate(name).length, 0, name);
 
   // A plate keeps its proportions when its box is narrower or shorter than the picture.
   const image = only(".fuyao-perimeter-frame > img");
@@ -103,20 +118,51 @@ void test("四块边饰按约定贴边：顶部限高 24vh，两侧竖向居中�
   const narrow = layer.filter(rule => rule.media === "(max-width: 640px)");
   assert.ok(narrow.some(rule => rule.selector === sides &&
     rule.decls.get("max-width") === "12vw" && rule.decls.get("opacity") === ".72"));
-  assert.ok(narrow.some(rule => rule.selector === ".fuyao-perimeter-frame > .perimeter-bottom" &&
-    rule.decls.get("inset-inline") === "-10%" && rule.decls.get("width") === "120%"));
+  const overhang = only(".fuyao-perimeter-frame > .perimeter-bottom-left", "(max-width: 640px)");
+  assert.equal(overhang.decls.get("inset-inline"), "-10%");
+  assert.equal(overhang.decls.get("width"), "120%");
+  assert.equal(overhang.decls.has("margin-inline"), false);
+
+  // On a wide, short or panoramic display both halves show. Each keeps to its edge at the responsive
+  // width of the pond banks and fades out towards the middle, so no end of the edge is cut off.
+  const wide = "(min-width: 1280px), (min-width: 960px) and (min-aspect-ratio: 18/10)";
+  const anchored = (name: string, inset: string, cap: string, towards: string) => {
+    const rule = only(`.fuyao-perimeter-frame > ${name}`, wide);
+    assert.equal(rule.decls.get("inset-inline"), inset);
+    assert.equal(rule.decls.get("width"), `min(100%, 1280px, ${cap})`);
+    assert.equal(rule.decls.get("height"), "auto");
+    assert.equal(rule.decls.get("mask-image"), `linear-gradient(to ${towards}, black 40%, transparent 56%)`);
+    for (const prop of ["margin-inline", "max-height"]) assert.equal(rule.decls.has(prop), false, `${name} { ${prop} }`);
+  };
+  anchored(".perimeter-bottom-left", "0 auto", "128vh", "right");
+  anchored(".perimeter-bottom-right", "auto 0", "128vh", "left");
+  anchored(".perimeter-top-left", "0 auto", "114vh", "right");
+  anchored(".perimeter-top-right", "auto 0", "114vh", "left");
+  // The right half, withheld below the breakpoints, joins its pair there.
+  for (const name of [".perimeter-top-right", ".perimeter-bottom-right"]) {
+    assert.equal(only(`.fuyao-perimeter-frame > ${name}`, wide).decls.get("display"), "block");
+  }
+  // The side strips never split or fade.
+  for (const side of ["left", "right"]) {
+    assert.equal(plate(`.perimeter-${side}`).some(rule => rule.media === wide), false, side);
+  }
 });
 
-void test("微风动效只在允许动态时开启，四块时长与变形各自错开，暂停与减动覆盖周界", () => {
-  const moving = (name: string) => {
-    const [rule] = plate(name).filter(item => item.decls.has("animation"));
+void test("微风动效只在允许动态时开启，各块时长与变形各自错开，同一横边的两半共用一条动效，暂停与减动覆盖周界", () => {
+  const ruleWith = (name: string, prop: string) => {
+    const [rule] = plate(name).filter(item => item.decls.has(prop));
     assert.match(rule.media, /prefers-reduced-motion:\s*no-preference/, name);
-    return rule.decls.get("animation");
+    return rule;
   };
-  assert.match(moving(".perimeter-top"), /^perimeter-sway 11s ease-in-out var\(--fuyao-frame-phase\) infinite$/);
+  const moving = (name: string) => ruleWith(name, "animation").decls.get("animation");
+  // Both halves of a horizontal plate share one rule, so they sway in phase and the picture they
+  // share in the middle of the edge stays joined.
+  assert.equal(ruleWith(".perimeter-top-left", "animation"), ruleWith(".perimeter-top-right", "animation"));
+  assert.equal(ruleWith(".perimeter-bottom-left", "animation"), ruleWith(".perimeter-bottom-right", "animation"));
+  assert.match(moving(".perimeter-top-left"), /^perimeter-sway 11s ease-in-out var\(--fuyao-frame-phase\) infinite$/);
   assert.match(moving(".perimeter-left"), /^perimeter-sway-side 9\.6s ease-in-out var\(--fuyao-frame-phase\) infinite$/);
   assert.match(moving(".perimeter-right"), /^perimeter-sway-side 10\.8s ease-in-out calc\(var\(--fuyao-frame-phase\) - 3\.7s\) infinite$/);
-  assert.match(moving(".perimeter-bottom"), /^perimeter-breathe 12\.4s ease-in-out var\(--fuyao-frame-phase\) infinite$/);
+  assert.match(moving(".perimeter-bottom-left"), /^perimeter-breathe 12\.4s ease-in-out var\(--fuyao-frame-phase\) infinite$/);
   for (const rule of rules(perimeter)) {
     // Setting an animation or a transition is motion; switching it off for a reduced host is not.
     if (rule.decls.has("transition") || rule.decls.has("animation") && !rule.decls.get("animation")!.startsWith("none ")) {

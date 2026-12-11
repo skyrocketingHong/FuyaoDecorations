@@ -4,6 +4,23 @@ import type { ArtworkFrameLayers } from "./pack-data.js";
 // Side strips first, so the corner clusters of the top and bottom plates cover their tapered ends.
 const frameSides = ["left", "right", "bottom", "top"] as const;
 
+/**
+ * A horizontal plate is one picture hung twice: from the left edge and from the right edge. Each
+ * half fades out towards the middle, so a wide display keeps both ends of the edge in place.
+ */
+function appendPlate(frame: HTMLElement, src: string, side: "left" | "right" | "bottom" | "top") {
+  const doc = frame.ownerDocument;
+  for (const half of side === "bottom" || side === "top" ? ["left", "right"] : [""]) {
+    const img = doc.createElement("img");
+    img.className = half ? `perimeter-${side}-${half}` : `perimeter-${side}`;
+    img.alt = "";
+    img.draggable = false;
+    img.decoding = "async";
+    img.src = src;
+    frame.append(img);
+  }
+}
+
 function perimeterStage(root: HTMLElement) {
   const children = root.children as HTMLCollectionOf<HTMLElement>;
   for (const child of children) {
@@ -37,14 +54,7 @@ export function mountPerimeterFrame(
   frame.inert = true;
   for (const side of frameSides) {
     const src = frameLayers[side];
-    if (!src) continue;
-    const img = doc.createElement("img");
-    img.className = `perimeter-${side}`;
-    img.alt = "";
-    img.draggable = false;
-    img.decoding = "async";
-    img.src = src;
-    frame.append(img);
+    if (src) appendPlate(frame, src, side);
   }
   stage.append(frame);
   return frame;

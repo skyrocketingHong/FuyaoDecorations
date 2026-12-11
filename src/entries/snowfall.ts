@@ -12,7 +12,10 @@ if (doc.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches !== 
   // The scriptless fallback flakes yield to the drawn field.
   for (const item of doc.querySelectorAll(".decoration-item")) item.remove();
   const sink: SnowPointerSink = {};
-  const motion = mountSnowfall(doc.body, sink);
+  // The plates the host mounts along the top or bottom edge take over the corner frost drawn there.
+  const platedEdges = (doc.documentElement.dataset.platedEdges ?? "").split(" ")
+    .filter((edge): edge is "top" | "bottom" => edge === "top" || edge === "bottom");
+  const motion = mountSnowfall(doc.body, sink, platedEdges);
   motion.setPaused(doc.documentElement.dataset.motionPaused === "true");
   window.addEventListener("message", event => {
     const message = readHostMessage(event, window.parent);

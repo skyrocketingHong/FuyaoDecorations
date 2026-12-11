@@ -32,15 +32,19 @@ html[data-motion-paused="true"] .fuyao-perimeter-frame * { animation-play-state:
   pointer-events: none;
   user-select: none;
 }
-/* Wide displays cap the band at 24vh, which keeps its ends clear of the navigation bar text. */
-.fuyao-perimeter-frame > .perimeter-top {
+/* The top and bottom plates each hang twice from their edges, as the pond banks in summer-pond.css
+   do. Below the wide breakpoints only the left half shows and spans the whole edge, at its own
+   proportions. A wide, short or panoramic display shows both halves: each keeps to its edge at the
+   responsive width of the pond banks and fades out towards the middle, so neither end of the edge
+   shrinks away from the viewport or ends in a cut. */
+.fuyao-perimeter-frame > .perimeter-top-left {
   inset: 0 0 auto 0;
   width: 100%;
   height: auto;
-  max-height: 24vh;
   object-position: top;
   transform-origin: 50% 0%;
 }
+.fuyao-perimeter-frame > .perimeter-top-right { display: none; }
 .fuyao-perimeter-frame > .perimeter-left,
 .fuyao-perimeter-frame > .perimeter-right {
   inset: 50% auto auto 0;
@@ -51,31 +55,64 @@ html[data-motion-paused="true"] .fuyao-perimeter-frame * { animation-play-state:
 }
 .fuyao-perimeter-frame > .perimeter-left { transform-origin: 0% 50%; }
 .fuyao-perimeter-frame > .perimeter-right { inset: 50% 0 auto auto; transform-origin: 100% 50%; }
-/* The responsive width of the pond banks in summer-pond.css: natural size, never taller than 24vh. */
-.fuyao-perimeter-frame > .perimeter-bottom {
+.fuyao-perimeter-frame > .perimeter-bottom-left {
   inset: auto 0 0 0;
-  width: min(100%, 1280px, 128vh);
+  width: 100%;
   height: auto;
-  margin-inline: auto;
   object-position: bottom;
   transform-origin: 50% 100%;
 }
+.fuyao-perimeter-frame > .perimeter-bottom-right { display: none; }
 
 @media (max-width: 640px) {
   .fuyao-perimeter-frame > .perimeter-left,
   .fuyao-perimeter-frame > .perimeter-right { max-width: 12vw; opacity: .72; }
-  .fuyao-perimeter-frame > .perimeter-bottom { inset-inline: -10%; width: 120%; }
+  .fuyao-perimeter-frame > .perimeter-bottom-left { inset-inline: -10%; width: 120%; }
 }
 
-/* A slow breeze in the plates. Reduced motion leaves the plates in place and still. */
+/* Natural proportions at the edges on panoramic or short displays. */
+@media (min-width: 1280px), (min-width: 960px) and (min-aspect-ratio: 18/10) {
+  .fuyao-perimeter-frame > .perimeter-bottom-left {
+    inset-inline: 0 auto;
+    width: min(100%, 1280px, 128vh);
+    height: auto;
+    mask-image: linear-gradient(to right, black 40%, transparent 56%);
+  }
+  .fuyao-perimeter-frame > .perimeter-bottom-right {
+    display: block;
+    inset-inline: auto 0;
+    width: min(100%, 1280px, 128vh);
+    height: auto;
+    mask-image: linear-gradient(to left, black 40%, transparent 56%);
+  }
+  .fuyao-perimeter-frame > .perimeter-top-left {
+    inset-inline: 0 auto;
+    width: min(100%, 1280px, 114vh);
+    height: auto;
+    mask-image: linear-gradient(to right, black 40%, transparent 56%);
+  }
+  .fuyao-perimeter-frame > .perimeter-top-right {
+    display: block;
+    inset-inline: auto 0;
+    width: min(100%, 1280px, 114vh);
+    height: auto;
+    mask-image: linear-gradient(to left, black 40%, transparent 56%);
+  }
+}
+
+/* A slow breeze in the plates. Both halves of a horizontal plate move in step, so the picture
+   they share in the middle of the edge stays joined. Reduced motion leaves the plates in place
+   and still. */
 @media (prefers-reduced-motion: no-preference) {
   .fuyao-perimeter-frame { transition: opacity 450ms ease-in-out, filter 450ms ease-in-out; }
-  .fuyao-perimeter-frame > .perimeter-top { animation: perimeter-sway 11s ease-in-out var(--fuyao-frame-phase) infinite; }
+  .fuyao-perimeter-frame > .perimeter-top-left,
+  .fuyao-perimeter-frame > .perimeter-top-right { animation: perimeter-sway 11s ease-in-out var(--fuyao-frame-phase) infinite; }
   .fuyao-perimeter-frame > .perimeter-left { animation: perimeter-sway-side 9.6s ease-in-out var(--fuyao-frame-phase) infinite; }
   .fuyao-perimeter-frame > .perimeter-right {
     animation: perimeter-sway-side 10.8s ease-in-out calc(var(--fuyao-frame-phase) - 3.7s) infinite;
   }
-  .fuyao-perimeter-frame > .perimeter-bottom {
+  .fuyao-perimeter-frame > .perimeter-bottom-left,
+  .fuyao-perimeter-frame > .perimeter-bottom-right {
     animation: perimeter-breathe 12.4s ease-in-out var(--fuyao-frame-phase) infinite;
   }
 }
