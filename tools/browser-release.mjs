@@ -1,14 +1,15 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { basename, join, relative, sep } from "node:path";
+import { frameSides } from "./pack-layout.mjs";
 
 export const browserContract = "fuyao.decorations.browser/v1";
 const versionPattern = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
-const frameSides = ["top", "left", "right", "bottom"];
 
-/** The perimeter plates an effect has among the pack's asset entries. */
+/** The perimeter plates an effect has among the entries of a pack's assets folder, wherever they sit. */
 export function framePlates(id, entries) {
-  return frameSides.map(side => `${id}-${side}.png`).filter(name => entries.includes(name));
+  return frameSides.map(side => entries.find(entry => basename(entry) === `${id}-${side}.png`))
+    .filter(entry => entry !== undefined);
 }
 
 export function isBrowserVersion(value) {

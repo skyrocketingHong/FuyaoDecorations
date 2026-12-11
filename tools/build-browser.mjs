@@ -1,9 +1,10 @@
 import { build } from "esbuild";
-import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { decorationPacks } from "../dist/catalog.js";
 import { browserContract, digestFiles, framePlates, isBrowserVersion } from "./browser-release.mjs";
+import { effectFiles, listPackAssets } from "./pack-layout.mjs";
 
 const project = new URL("../", import.meta.url);
 const source = path => fileURLToPath(new URL(path, project));
@@ -31,24 +32,22 @@ export async function buildBrowser(directory, version) {
     const assets = `packs/${id}/assets`;
     const destination = join(directory, assets);
     await mkdir(destination, { recursive: true });
-    const entries = (await readdir(source(assets))).sort();
+    // The entries keep the directory of their effect, so the release mirrors the pack (see pack-layout.mjs).
+    const entries = await listPackAssets(source(assets));
+    const copy = async file => {
+      await mkdir(dirname(join(destination, file)), { recursive: true });
+      await cp(source(`${assets}/${file}`), join(destination, file));
+    };
     for (const effect of effects) {
       // Perimeter plates ship with their effect, also when it has no illustration of its own.
       const plates = framePlates(effect.id, entries);
       if (!effect.illustration) {
-        for (const file of plates) {
-          await cp(source(`${assets}/${file}`), join(destination, file));
-        }
+        for (const file of plates) await copy(file);
         continue;
       }
-      const prefix = `${effect.id}-`;
-      const files = entries.filter(
-        name => name === `${effect.id}.png` || name === `${effect.id}.svg` || (name.startsWith(prefix) && name.endsWith(".png")),
-      );
-      if (files.length === 0) throw new Error(`Missing illustration assets for browser release: ${effect.id}`);
-      for (const file of files) {
-        await cp(source(`${assets}/${file}`), join(destination, file));
-      }
+      const pictures = effectFiles(effect.id, entries).filter(name => name.endsWith(".png") || name.endsWith(".svg"));
+      if (pictures.length === 0) throw new Error(`Missing illustration assets for browser release: ${effect.id}`);
+      for (const file of pictures) await copy(file);
     }
   }
   await cp(source("NOTICE.md"), join(directory, "NOTICE.md"));

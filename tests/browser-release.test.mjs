@@ -7,13 +7,19 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { buildBrowser } from "../tools/build-browser.mjs";
 import { browserContract, framePlates } from "../tools/browser-release.mjs";
+import { effectDirectory } from "../tools/pack-layout.mjs";
 import { publishBrowser } from "../tools/publish-browser.mjs";
 
 test("an effect without an illustration ships the perimeter plates it has, and nothing else", () => {
-  const entries = ["snowfall.css", "snowfall.js", "snowfall-top.png", "snowfall-bottom.png", "snowfall-left.png", "snowfall.svg"];
+  const entries = ["snowfall.css", "snowfall-top.png", "snowfall-bottom.png", "snowfall-left.png", "snowfall.svg"];
   assert.deepEqual(framePlates("snowfall", entries), ["snowfall-top.png", "snowfall-left.png", "snowfall-bottom.png"]);
   assert.deepEqual(framePlates("memorial-day", entries), []);
   assert.deepEqual(framePlates("snowfall", []), []);
+  // The plates resolve by base name wherever the effect keeps its files.
+  const nested = ["season/winter/snowfall.css", "season/winter/snowfall-bottom.png", "season/winter/snowfall-top.png",
+    "season/winter/snowfall-left.png", "season/summer/summer-pond-top.png", "season/autumn/snowfall-plaque.png"];
+  assert.deepEqual(framePlates("snowfall", nested), ["season/winter/snowfall-top.png", "season/winter/snowfall-left.png", "season/winter/snowfall-bottom.png"]);
+  assert.deepEqual(framePlates("summer-pond", nested), ["season/summer/summer-pond-top.png"]);
 });
 
 test("browser releases are self-contained, activate atomically and keep older asset URLs valid", async t => {
@@ -28,7 +34,7 @@ test("browser releases are self-contained, activate atomically and keep older as
   await buildBrowser(first, "27.0.1");
   await buildBrowser(next, "27.0.2");
   await cp(next, incomplete, { recursive: true });
-  await unlink(join(incomplete, "packs/decoration.seasonal/assets/winter-village.png"));
+  await unlink(join(incomplete, `packs/decoration.seasonal/assets/${effectDirectory("winter-village")}/winter-village.png`));
   assert.equal(await publishBrowser(site, first), "27.0.1");
   await assert.rejects(publishBrowser(site, incomplete), /Incomplete or changed/);
   assert.deepEqual(await current(), { contract: browserContract, version: "27.0.1" });
@@ -39,17 +45,19 @@ test("browser releases are self-contained, activate atomically and keep older as
   t.after(() => page.window.close());
   const decoration = initial.mountDecoration(page.window.document.body, "winter-village", { reducedMotion: true });
   t.after(() => decoration.destroy());
+  // Every file of an effect is served from the directory of that effect, as in the pack.
+  const released = (id, file) => new RegExp(`/versions/27\\.0\\.1/packs/decoration\\.seasonal/assets/${effectDirectory(id)}/${file}$`);
   const asset = new URL(page.window.document.querySelector(".decoration-illustration").src);
-  assert.match(asset.pathname, /\/versions\/27\.0\.1\/packs\/decoration\.seasonal\/assets\/winter-village\.png$/);
+  assert.match(asset.pathname, released("winter-village", "winter-village\\.png"));
   const baseAsset = new URL(page.window.document.querySelector(".holiday-base").src);
   const detailAsset = new URL(page.window.document.querySelector(".holiday-detail").src);
-  assert.match(baseAsset.pathname, /\/versions\/27\.0\.1\/packs\/decoration\.seasonal\/assets\/winter-village-base\.png$/);
-  assert.match(detailAsset.pathname, /\/versions\/27\.0\.1\/packs\/decoration\.seasonal\/assets\/winter-village-detail\.png$/);
+  assert.match(baseAsset.pathname, released("winter-village", "winter-village-base\\.png"));
+  assert.match(detailAsset.pathname, released("winter-village", "winter-village-detail\\.png"));
   const pond = initial.mountDecoration(page.window.document.body, "summer-pond", { reducedMotion: false });
   t.after(() => pond.destroy());
   const pondUrls = new Set([...page.window.document.querySelectorAll('[data-fuyao-effect="summer-pond"] img')].map(img => img.src));
   for (const suffix of ["", "-base", "-ripples", "-koi", "-leaves", "-flowers", "-splash", "-frog", "-frog-air", "-dragonfly", "-wings"]) {
-    const match = [...pondUrls].find(src => new URL(src).pathname.endsWith(`/versions/27.0.1/packs/decoration.seasonal/assets/summer-pond${suffix}.png`));
+    const match = [...pondUrls].find(src => released("summer-pond", `summer-pond${suffix}\\.png`).test(new URL(src).pathname));
     assert.ok(match, `missing summer-pond${suffix}.png in browser release`);
     await access(fileURLToPath(new URL(match)));
   }
@@ -66,7 +74,7 @@ test("browser releases are self-contained, activate atomically and keep older as
     assert.deepEqual([...frame.children].map(img => img.className), sides.map(side => `perimeter-${side}`));
     for (const img of frame.children) {
       const asset = new URL(img.src);
-      assert.match(asset.pathname, new RegExp(`/versions/27\\.0\\.1/packs/decoration\\.seasonal/assets/${effect}-(?:left|right|bottom|top)\\.png$`));
+      assert.match(asset.pathname, released(effect, `${effect}-(?:left|right|bottom|top)\\.png`));
       await access(fileURLToPath(asset));
     }
     // Both halves of a horizontal plate point at the one picture of that edge.

@@ -1,4 +1,5 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { effectDirectory } from "../../tools/pack-layout.mjs";
 import { solarPackCSS } from "./solar-motion.mjs";
 import { springSummer } from "./solar-spring-summer.mjs";
 import { autumnWinter } from "./solar-autumn-winter.mjs";
@@ -30,9 +31,12 @@ ${defs}
 <g transform="translate(720 0)"><use href="#term-detail"/></g>
 </svg>
 `;
-  if (!existsSync(new URL(`solar-${term}.png`, output))) {
+  // Each solar term keeps its files in its own directory below assets/solar/.
+  const directory = new URL(`${effectDirectory(`solar-${term}`)}/`, output);
+  mkdirSync(directory, { recursive: true });
+  if (!existsSync(new URL(`solar-${term}.png`, directory))) {
     if (Buffer.byteLength(svg) > 16 * 1024) throw new Error(`Solar illustration exceeds the package limit: ${term}`);
-    writeFileSync(new URL(`solar-${term}.svg`, output), svg);
+    writeFileSync(new URL(`solar-${term}.svg`, directory), svg);
   }
-  writeFileSync(new URL(`solar-${term}.css`, output), solarPackCSS(term));
+  writeFileSync(new URL(`solar-${term}.css`, directory), solarPackCSS(term));
 }

@@ -6,6 +6,7 @@ import { mountDecoration, supportsReducedMotion } from "../dist/index.js";
 import { decorationPacks, frameTier } from "../dist/catalog.js";
 import { artworkFrameLayers, artworkLayers, artworkSceneLayers } from "../dist/pack-data.js";
 import { allocateDecorationCorners, preferredDecorationCorner, shouldMirrorDecoration } from "../dist/placement.js";
+import { effectDirectory } from "../tools/pack-layout.mjs";
 
 const hostOf = (html = "<main></main>") => {
   const dom = new JSDOM(html, { pretendToBeVisual: true });
@@ -16,6 +17,7 @@ const platesOf = frame => [...frame.children].map(img => img.className);
 // Side strips come first; each horizontal plate hangs twice, from the left edge and from the right.
 const fourSides = ["perimeter-left", "perimeter-right", "perimeter-bottom-left", "perimeter-bottom-right", "perimeter-top-left", "perimeter-top-right"];
 const withoutBottom = ["perimeter-left", "perimeter-right", "perimeter-top-left", "perimeter-top-right"];
+const framesOf = host => [...host.querySelectorAll(".fuyao-perimeter-frame")].map(frame => frame.dataset.frameEffect);
 
 test("unified catalog exposes seasonal and festival effects with all presets", () => {
   assert.deepEqual(decorationPacks.map(pack => pack.id), ["decoration.seasonal"]);
@@ -35,46 +37,50 @@ test("layers coexist and keep their nodes when paused or removed in any order", 
   const crystal = host.querySelector(".platform-snow-crystal");
   assert.ok(crystal);
   assert.equal(host.querySelectorAll(".fuyao-decoration").length, 3);
-  // Only the pond has plates; its stage leaves with it.
-  assert.equal(host.querySelector(".fuyao-perimeter-stage").children.length, 1);
+  // All three seasonal effects bring plates and share one stage, which leaves with the last of them.
+  assert.deepEqual(framesOf(host), ["snowfall", "summer-pond", "autumn-leaves"]);
   assert.ok(host.querySelector('.pond-bank .pond-frog-air'));
   assert.equal(host.querySelectorAll('.autumn-leaves .season-particle').length, 32);
   winter.setPaused(true);
   assert.equal(host.querySelector(".platform-snow-crystal"), crystal);
   summer.destroy();
-  assert.equal(host.children.length, 2);
+  assert.equal(host.children.length, 3);
+  assert.deepEqual(framesOf(host), ["snowfall", "autumn-leaves"]);
   winter.setPaused(false);
   assert.equal(host.querySelector(".platform-snow-crystal"), crystal);
   autumn.destroy();
+  assert.equal(host.children.length, 2);
   winter.destroy();
   assert.equal(host.children.length, 0);
   dom.window.close();
 });
 
-test("reduced motion keeps the pond and memorial while suppressing falling effects", () => {
+test("reduced motion keeps the pond and the plates while suppressing falling effects", () => {
   const dom = new JSDOM('<main></main>');
   const host = dom.window.document.querySelector("main");
   const pond = mountDecoration(host, "summer-pond", { reducedMotion: true });
   const snow = mountDecoration(host, "snowfall", { reducedMotion: true });
   assert.equal(supportsReducedMotion("memorial-day"), true);
-  assert.equal(supportsReducedMotion("snowfall"), false);
-  assert.equal(supportsReducedMotion("autumn-leaves"), false);
+  // Once an effect that is motion only ships plates, reduced motion still has something to show.
+  assert.equal(supportsReducedMotion("snowfall"), true);
+  assert.equal(supportsReducedMotion("autumn-leaves"), true);
   assert.equal(supportsReducedMotion("spring-blossoms"), true);
-  assert.equal(host.querySelector('[data-fuyao-effect=snowfall]').hidden, true);
   assert.ok(host.querySelector(".pond-still"));
-  assert.equal(frameOf(host, "snowfall"), null);
+  assert.deepEqual(platesOf(frameOf(host, "summer-pond")), withoutBottom);
   // An effect that is motion only keeps its plates and leaves out its falling parts.
-  const spring = mountDecoration(host, "spring-blossoms", { reducedMotion: true });
-  const layer = host.querySelector('[data-fuyao-effect="spring-blossoms"]');
-  try {
-    assert.equal(layer.hidden, false);
-    assert.equal(layer.hasAttribute("data-reduced"), true);
-    assert.equal(layer.querySelector(".spring-blossoms"), null);
-    assert.deepEqual(platesOf(frameOf(host, "spring-blossoms")), fourSides);
-    assert.equal(frameOf(host, "spring-blossoms").hasAttribute("data-reduced"), true);
-    assert.deepEqual(platesOf(frameOf(host, "summer-pond")), withoutBottom);
-  } finally {
-    spring.destroy();
+  for (const [id, layer, field] of [
+    ["snowfall", '[data-fuyao-effect="snowfall"]', ".platform-snowfield"],
+    ["spring-blossoms", '[data-fuyao-effect="spring-blossoms"]', ".spring-blossoms"],
+  ]) {
+    const effect = mountDecoration(host, id, { reducedMotion: true });
+    const node = host.querySelector(layer);
+    try {
+      assert.equal(node.hidden, false);
+      assert.equal(node.hasAttribute("data-reduced"), true);
+      assert.equal(node.querySelector(field), null);
+      assert.deepEqual(platesOf(frameOf(host, id)), fourSides);
+      assert.equal(frameOf(host, id).hasAttribute("data-reduced"), true);
+    } finally { effect.destroy(); }
   }
   snow.destroy();
   pond.destroy();
@@ -86,11 +92,17 @@ test("perimeter plates register per effect, apart from the illustration and scen
   const plates = (id, expected) => {
     const layers = artworkFrameLayers(id);
     assert.deepEqual(layers && Object.keys(layers), expected);
-    for (const [side, src] of Object.entries(layers)) assert.match(src, new RegExp(`/${id}-${side}\\.png\\?no-inline$`));
+    for (const [side, src] of Object.entries(layers)) {
+      assert.match(src, new RegExp(`/assets/${effectDirectory(id)}/${id}-${side}\\.png\\?no-inline$`));
+    }
   };
   plates("spring-blossoms", ["top", "left", "right", "bottom"]);
   plates("summer-pond", ["top", "left", "right"]);
-  for (const id of ["autumn-leaves", "snowfall", "solar-lichun", "willow-rain", "fireworks", "unknown"]) {
+  // The pond keeps its banks as the bottom of its frame; every other framed effect has all four sides.
+  for (const id of ["snowfall", "autumn-leaves", "winter-village", "lantern-court", "solar-dongzhi", "solar-xiaohan", "solar-dahan",
+    "solar-lichun", "solar-yushui", "solar-jingzhe"]) plates(id, ["top", "left", "right", "bottom"]);
+  // The rest declare a tier but ship no plate yet.
+  for (const id of ["solar-chunfen", "willow-rain", "fireworks", "unknown"]) {
     assert.equal(artworkFrameLayers(id), undefined, id);
   }
   // The side keys stay reserved: plates never turn a two-layer illustration or a scene into another kind of artwork.
@@ -98,8 +110,9 @@ test("perimeter plates register per effect, apart from the illustration and scen
     ["base", "dragonfly", "flowers", "frog", "frog-air", "koi", "leaves", "ripples", "splash", "wings"]);
   for (const { id } of decorationPacks[0].effects) {
     if (id !== "summer-pond") assert.equal(artworkSceneLayers(id), undefined, id);
+    const directory = new URL(`${effectDirectory(id)}/`, assets);
     assert.deepEqual(Object.keys(artworkLayers(id) ?? {}),
-      existsSync(new URL(`${id}-base.png`, assets)) && existsSync(new URL(`${id}-detail.png`, assets)) ? ["base", "detail"] : [], id);
+      existsSync(new URL(`${id}-base.png`, directory)) && existsSync(new URL(`${id}-detail.png`, directory)) ? ["base", "detail"] : [], id);
   }
 });
 
@@ -122,8 +135,8 @@ test("frames share one stage below the layers and keep the particles and pond of
     assert.equal(stage.querySelector(".fuyao-decoration"), null);
     assert.equal(layers.some(layer => layer.contains(stage)), false);
     assert.deepEqual([...stage.children].map(frame => [frame.dataset.frameEffect, frame.dataset.frameTier]),
-      [["spring-blossoms", "season"], ["summer-pond", "season"]]);
-    assert.equal(frameOf(host, "autumn-leaves"), null);
+      [["spring-blossoms", "season"], ["summer-pond", "season"], ["autumn-leaves", "season"]]);
+    assert.deepEqual(platesOf(frameOf(host, "autumn-leaves")), fourSides);
 
     const frame = frameOf(host, "spring-blossoms");
     assert.equal(frame.parentElement, stage);
@@ -133,7 +146,7 @@ test("frames share one stage below the layers and keep the particles and pond of
     assert.equal(frame.inert, true);
     assert.deepEqual(platesOf(frame), fourSides);
     for (const img of frame.children) {
-      assert.match(img.getAttribute("src"), new RegExp(`/spring-blossoms-(?:left|right|bottom|top)\\.png\\?no-inline$`));
+      assert.match(img.getAttribute("src"), new RegExp(`/assets/season/spring/spring-blossoms-(?:left|right|bottom|top)\\.png\\?no-inline$`));
       assert.equal(img.alt, "");
       assert.equal(img.decoding, "async");
       assert.equal(img.draggable, false);
@@ -151,8 +164,9 @@ test("frames share one stage below the layers and keep the particles and pond of
     assert.equal(frameOf(host, "summer-pond").dataset.frameTier, "season");
     assert.deepEqual(platesOf(frameOf(host, "summer-pond")), withoutBottom);
     // The pond keeps its own banks as the bottom of the frame: no plate repeats them.
-    assert.ok(frame.querySelector(".perimeter-bottom-left"));
-    assert.equal(frameOf(host, "summer-pond").querySelector(".perimeter-bottom"), null);
+    assert.equal(frameOf(host, "summer-pond").querySelector("[class*='perimeter-bottom']"), null);
+    assert.match(frameOf(host, "summer-pond").querySelector(".perimeter-top-left").getAttribute("src"),
+      /\/assets\/season\/summer\/summer-pond-top\.png\?no-inline$/);
     assert.equal(host.querySelector(".fuyao-perimeter-frame .pond-bank"), null);
     assert.equal(layers[1].querySelectorAll(".pond-bank img").length, 24);
     assert.ok(layers[1].querySelector(".pond-bank .pond-frog-air"));
@@ -191,7 +205,8 @@ test("a frame follows the pause state of its own effect, and the stage leaves wi
   const { dom, host } = hostOf();
   const spring = mountDecoration(host, "spring-blossoms");
   const pond = mountDecoration(host, "summer-pond");
-  const lantern = mountDecoration(host, "lantern-court", { reducedMotion: true });
+  // An effect that ships no plate; the lanterns beside it now do.
+  const willow = mountDecoration(host, "willow-rain", { reducedMotion: true });
   const frame = frameOf(host, "spring-blossoms");
   const pondFrame = frameOf(host, "summer-pond");
   const stage = frame.parentElement;
@@ -215,7 +230,7 @@ test("a frame follows the pause state of its own effect, and the stage leaves wi
     assert.deepEqual([...stage.children], [pondFrame]);
     pond.destroy();
     assert.equal(host.querySelector(".fuyao-perimeter-stage"), null);
-    lantern.destroy();
+    willow.destroy();
   } finally {
     dom.window.close();
   }
@@ -233,10 +248,11 @@ test("a motion change re-renders the scene and keeps the frame of an effect that
   const layer = host.querySelector('[data-fuyao-effect="spring-blossoms"]');
   const fallLayer = host.querySelector('[data-fuyao-effect="autumn-leaves"]');
   const frame = frameOf(host, "spring-blossoms");
+  const fallFrame = frameOf(host, "autumn-leaves");
   try {
     assert.equal(layer.querySelectorAll(".season-particle").length, 36);
     assert.equal(frame.hasAttribute("data-reduced"), false);
-    assert.equal(fallLayer.hidden, false);
+    assert.equal(fallLayer.querySelectorAll(".season-particle").length, 32);
 
     reduced.matches = true;
     reduced.dispatchEvent(new window.Event("change"));
@@ -245,7 +261,12 @@ test("a motion change re-renders the scene and keeps the frame of an effect that
     assert.equal(frameOf(host, "spring-blossoms"), frame);
     assert.equal(frame.hasAttribute("data-reduced"), true);
     assert.deepEqual(platesOf(frame), fourSides);
-    assert.equal(fallLayer.hidden, true);
+    // The falling leaves go the way of the petals: the layer stays for its frame, and the frame is the same node.
+    assert.equal(fallLayer.hidden, false);
+    assert.equal(fallLayer.hasAttribute("data-reduced"), true);
+    assert.equal(fallLayer.querySelector(".autumn-leaves"), null);
+    assert.equal(frameOf(host, "autumn-leaves"), fallFrame);
+    assert.equal(fallFrame.hasAttribute("data-reduced"), true);
 
     reduced.matches = false;
     reduced.dispatchEvent(new window.Event("change"));
@@ -253,7 +274,9 @@ test("a motion change re-renders the scene and keeps the frame of an effect that
     assert.equal(frameOf(host, "spring-blossoms"), frame);
     assert.equal(frame.hasAttribute("data-reduced"), false);
     assert.equal(fallLayer.hidden, false);
-    assert.equal(frameOf(host, "autumn-leaves"), null);
+    assert.equal(fallLayer.hasAttribute("data-reduced"), false);
+    assert.equal(fallLayer.querySelectorAll(".season-particle").length, 32);
+    assert.equal(frameOf(host, "autumn-leaves"), fallFrame);
   } finally {
     autumn.destroy();
     spring.destroy();
@@ -268,15 +291,16 @@ test("custom artwork brings no plates, and every decoration declares its frame t
     .map(id => mountDecoration(host, id, { reducedMotion: true }));
   try {
     assert.equal(frameOf(host, "spring-blossoms"), null);
-    // Only the pond brings plates: two side strips and the top plate hung from both edges.
-    assert.deepEqual([...host.querySelectorAll(".fuyao-perimeter-frame > img")].map(img => img.className), withoutBottom);
+    // Snowfall, the pond and the winter solstice bring their plates; the willows and the fireworks bring none.
+    assert.deepEqual([...host.querySelectorAll(".fuyao-perimeter-frame")].map(frame => [frame.dataset.frameEffect, platesOf(frame)]),
+      [["snowfall", fourSides], ["summer-pond", withoutBottom], ["solar-dongzhi", fourSides]]);
+    assert.equal(host.querySelectorAll(".fuyao-perimeter-frame > img").length, 16);
     for (const id of ["snowfall", "spring-blossoms", "summer-pond", "autumn-leaves"]) assert.equal(frameTier(id), "season", id);
     for (const id of ["solar-dongzhi", "solar-lichun"]) assert.equal(frameTier(id), "solar", id);
     for (const id of ["willow-rain", "winter-village", "fireworks", "santa-flight", "memorial-day"]) assert.equal(frameTier(id), "festival", id);
     assert.deepEqual(["snowfall", "summer-pond", "solar-dongzhi", "willow-rain", "fireworks"]
       .map(id => host.querySelector(`[data-fuyao-effect="${id}"]`).dataset.frameTier),
       ["season", "season", "solar", "festival", "festival"]);
-    assert.deepEqual([...host.querySelector(".fuyao-perimeter-stage").children].map(frame => frame.dataset.frameEffect), ["summer-pond"]);
   } finally {
     for (const handle of handles.reverse()) handle.destroy();
     custom.destroy();
@@ -344,7 +368,8 @@ test("motion restrictions keep corner artwork positions stable and hidden flight
   const reduced = Object.assign(new window.EventTarget(), { matches: true });
   window.matchMedia = query => query.includes("forced-colors") ? forced : reduced;
   const handles = ["santa-flight", "solar-lichun", "dragon-regatta"].map(effect => mountDecoration(host, effect));
-  const [flight, spring, dragon] = host.children;
+  const layerOf = id => host.querySelector(`[data-fuyao-effect="${id}"]`);
+  const [flight, spring, dragon] = ["santa-flight", "solar-lichun", "dragon-regatta"].map(layerOf);
   try {
     assert.equal(flight.hidden, true);
     assert.equal(flight.dataset.decorationCorner, undefined);
@@ -352,10 +377,15 @@ test("motion restrictions keep corner artwork positions stable and hidden flight
     assert.equal(dragon.hidden, false);
     assert.equal(spring.dataset.decorationCorner, "bottom-right");
     assert.equal(dragon.dataset.decorationCorner, "bottom-left");
+    // The frame of the term stays with its layer under reduced motion, in a stage of the host.
+    assert.deepEqual(framesOf(host), ["solar-lichun"]);
+    assert.equal(frameOf(host, "solar-lichun").parentElement.parentElement, host);
 
     forced.matches = true;
     forced.dispatchEvent(new window.Event("change"));
-    assert.ok([...host.children].every(layer => layer.hidden));
+    // Forced colours hide every layer, and the frame leaves with them.
+    assert.ok([...host.querySelectorAll(".fuyao-decoration")].every(layer => layer.hidden));
+    assert.equal(host.querySelector(".fuyao-perimeter-stage"), null);
 
     forced.matches = false;
     forced.dispatchEvent(new window.Event("change"));
@@ -364,6 +394,7 @@ test("motion restrictions keep corner artwork positions stable and hidden flight
     assert.equal(dragon.hidden, false);
     assert.equal(spring.dataset.decorationCorner, "bottom-right");
     assert.equal(dragon.dataset.decorationCorner, "bottom-left");
+    assert.deepEqual(framesOf(host), ["solar-lichun"]);
   } finally {
     for (const handle of handles) handle.destroy();
     window.close();

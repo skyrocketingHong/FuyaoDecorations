@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { parse } from "postcss";
 import { createSeasonalScene, type SeasonalEffect } from "../src/seasonal.ts";
+import { effectDirectory } from "../tools/pack-layout.mjs";
 
 class SceneNode {
   tag: string;
@@ -29,7 +30,7 @@ const atlas = "data:image/svg+xml;base64,dGVzdA==";
 const build = (effect: SeasonalEffect) => createSeasonalScene(fakeDocument, effect, atlas) as unknown as SceneNode;
 const sprite = (index: number, w: number, h: number) => index === 0 ? atlas : `${atlas}#svgView(viewBox(${index * w},0,${w},${h}))`;
 const sheet = (effect: SeasonalEffect) => parse(readFileSync(
-  new URL(`../packs/decoration.seasonal/assets/${effect}.css`, import.meta.url), "utf8"));
+  new URL(`../packs/decoration.seasonal/assets/${effectDirectory(effect)}/${effect}.css`, import.meta.url), "utf8"));
 
 for (const effect of ["spring-blossoms", "autumn-leaves"] as const) {
   void test(`${effect} 的四幅图在宽窄屏均出现，下落、横摆、翻面各自错相`, t => {
