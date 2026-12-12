@@ -1,87 +1,72 @@
-<p align="center"><a href="README.md">English</a> · 简体中文</p>
+<p align="center">
+  <a href="README.md">English</a> | 简体中文
+</p>
 
-<div align="center">
-  <h1>FuyaoDecorations</h1>
-  <p>适用于浏览器应用的四季动效、节庆插画和装饰排班月历。</p>
-  <img alt="npm 版本 27.2.1" src="https://img.shields.io/badge/version-27.2.1-blue">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
-</div>
+<h1 align="center">FuyaoDecorations</h1>
+
+<p align="center">不依赖前端框架的网页季节动效、节庆插画、二十四节气场景与排班月历库。</p>
+
+<p align="center">
+  <img alt="版本 27.2.1" src="https://img.shields.io/badge/version-27.2.1-blue">
+  <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
+  <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
+</p>
+
+FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其他前端框架。内置 40 种装饰效果、46 条排班预设和 38 组插画，覆盖四季、二十四节气和常见节日，同时提供本地时间排班匹配与可交互月历组件。
+
+## 核心特性
+
+- **40 种效果与 46 条预设**：涵盖四季景致（`spring-blossoms`、`summer-pond`、`autumn-leaves`、`snowfall`）、二十四节气和 12 个节日，配套 38 组透明底 PNG 与 SVG 插画。
+- **分层周界边饰**：12 种效果自带屏幕边缘装饰图，统一铺在动态图层下方。边饰按“季节在下、节气居中、节日在上”自动排序，与挂载先后无关；系统开启减少动态效果时自动保留静态边饰。
+- **自动避让的角落布局与跨路由续播**：角落插画自动共享页面四角，发生冲突时优先换到对侧并按需镜像，四角占满后自动暂停等待。在单页应用中把容器放在常驻外壳里，切换路由时飘雪、飞行等动效不会中断。
+- **本地时间排班与月历组件**：按指定时区的本地时间匹配四季、节气、公历、农历和每日时段。配套月历组件支持统计每日效果数量、合并本地生效时段、标记当前正在生效的效果，并可用方向键切换日期。
+- **多种接入与发布方式**：既可以打成本地 npm 包给前端项目引入，也能生成带版本号的独立浏览器发布目录实现原子切换和回滚，还为隔离 iframe 宿主提供独立脚本文档入口。
+
+## 环境要求
+
+- **构建与打包**：Node.js 22.13 及以上，以及系统 `tar` 命令（`npm run pack` 使用）。
+- **运行环境**：支持标准 DOM API 与 ES Modules 的现代浏览器。
 
 ## 快速开始
 
-使用 Node 22.13 或更新版本和 `tar` 打包。`npm run pack` 将 npm 包和独立浏览器归档写入 `dist/`，两份新包就绪后清理该目录中 FuyaoDecorations 的旧归档。将 npm 包复制到使用方，并用 `file:` 依赖固定版本。
+### 1. 构建并安装
+
+在当前仓库运行测试并打包，然后把生成的 npm 压缩包复制到业务项目中安装：
 
 ```sh
 npm ci
 npm test
 npm run pack
-# 将 dist/fuyao-decorations-27.2.1.tgz 复制到使用方的 vendor 目录，再在使用方目录运行。
+# 将 dist/fuyao-decorations-27.2.1.tgz 复制到业务项目后安装：
 npm install --save-exact ./vendor/fuyao-decorations-27.2.1.tgz
 ```
+
+### 2. 挂载装饰效果
+
+在页面里准备一个全屏、固定定位且不拦截点击的覆盖层容器（`position: fixed; inset: 0; z-index: <高于页面最高层>; pointer-events: none`），把所有效果都挂进这个容器里。库内部会自动安排图层顺序、四角分配和边饰层级。
 
 ```ts
 import { mountDecoration } from "fuyao-decorations";
 import "fuyao-decorations/style.css";
 
-// 所有效果共用一个容器：固定定位，高于应用自身的最高层，不拦截输入。
 const host = document.querySelector<HTMLElement>("#decorations")!;
 const snow = mountDecoration(host, "snowfall");
 const village = mountDecoration(host, "winter-village");
 
+// 临时隐藏或冻结动画，不丢失当前进度
 snow.setPaused(true);
 snow.setPaused(false);
-// 装饰宿主卸载时销毁两个实例。
+
+// 页面卸载或停用效果时销毁实例
 village.destroy();
 snow.destroy();
 ```
 
-所有效果挂进同一个容器，容器放在常驻外壳里。模块在容器内部自行安排图层和周界边饰的顺序，宿主只需让容器高于自身的最高层：`position: fixed; inset: 0; z-index: <高于自身最高层>; pointer-events: none`。
+在单页应用中，建议把 `#decorations` 放在常驻布局外壳中，按效果 ID 保留已创建的实例，切页时动效即可连续播放。
 
-角落装饰共用文档的四个角。装饰生效期间保留已分配的位置，首选角占用时优先尝试对侧，四角均占用时暂停等待。内置插画换边时可镜像。每个实例可以单独暂停和销毁。单页应用应在固定外壳挂载装饰，并按效果 ID 保留仍生效的实例，让雪花、飞行和其他动效跨路由延续。需要暂时隐藏时，调用 `setPaused(true)` 保留动画状态，再用 `setPaused(false)` 恢复。
+### 3. 排班匹配与月历组件
 
-## 周界边饰
-
-效果可以附带周界边饰：素材目录下效果自己目录内命名为 `<id>-top.png`、`<id>-left.png`、`<id>-right.png` 和 `<id>-bottom.png` 的透明 PNG，单张小于 256 KiB。构建时登记效果已有的边，`mountDecoration` 把它们挂在图层下方的台内，同一容器的边饰共用这一个台，飘落花瓣、雪花、烟花和角标主景位于其上。12 个效果提供边饰：季节效果 `spring-blossoms`、`snowfall` 和 `autumn-leaves` 各四边，`summer-pond` 三边，底边沿用原有荷塘岸景；节日效果 `winter-village` 和 `lantern-court`；节气 `solar-dongzhi`、`solar-xiaohan`、`solar-dahan`、`solar-lichun`、`solar-yushui` 和 `solar-jingzhe`。
-
-顶边和底边各用同一张图从左右两端各挂一次。宽屏断点之下只显示左半，按原图比例铺满整条边。视口宽度达到 1280px，或宽度达到 960px 且纵横比不小于 18:10 时，两半同时显示，按荷塘岸景的响应宽度各自贴紧一侧，向中间渐隐，边饰的两端不会缩离视口，也不会在中间留下切口。左右边饰紧贴两侧垂直居中，窄屏下收窄退让。系统允许动态时，边饰有缓慢的微摆，同一横边的两半相位一致。
-
-周界容器在台内取所属层级的 `z-index`，与宿主的挂载顺序无关：季节（`spring-blossoms`、`summer-pond`、`autumn-leaves`、`snowfall`）在下，节气居中，节日在上。同一容器里的节气或节日装饰显示时，季节周界退居背景；节日装饰显示时，节气周界淡化并与节日错开摆动相位。
-
-减少动态时边饰保留、微摆停止。原本只有动效的效果（如 `spring-blossoms`）此时只显示边饰，因此它在有边饰后 `supportsReducedMotion` 返回 `true`。
-
-`fuyao-decorations/perimeter` 导出 `mountPerimeterFrame(root, id, frameLayers, tier)`，`fuyao-decorations/perimeter.css` 保存边饰的布局和动效，供按效果逐帧隔离、自行写帧文档的宿主复用。
-
-## 隔离帧入口
-
-效果在目录中声明 `"script": true` 时，随包交付独立的帧内入口 `dist/frames/<id>.js`。按效果逐帧隔离的宿主只更新自己的归档即可更新效果，不必把渲染器编进宿主：宿主在帧文档里写入主题和无脚本回退，把入口作为帧内唯一的脚本，并让帧保持无网络、无存储、无凭据，也没有通往应用的桥。
-
-入口只接收直接父窗口的两种消息，其余一律丢弃：
-
-| 消息 | 字段 |
-|---|---|
-| `decoration-pointer` | `phase`（`down`、`move`、`up`、`cancel`）、`x`、`y`、`pointerId`、`buttons` |
-| `decoration-pause` | `paused` |
-
-宿主只为鼠标主键在控件、嵌入帧和画面之外的按下转发指针位置。`fuyao-decorations/frame` 导出这份目标清单 `interactiveTargets` 和消息读取函数 `readHostMessage`。帧不向宿主发送消息。`snowfall` 用绘制的雪场替换回退雪花，并通过这些消息接收拖动；`fireworks` 在静态插画前加入画布，首帧绘制后由画布接管。两个入口都从文档根的 `data-motion-paused` 读取初始暂停状态，系统开启减少动态效果时停在回退。
-
-`snowfall` 的 SVG 角部霜花让位给沿同一条边挂载的周界边饰。在 `snowfall` 帧旁挂载了边饰的宿主，把带边饰的边以空格分隔写入文档根的 `data-plated-edges`（取值为 `top` 和 `bottom`），入口随即不再绘制这些边上的角部霜花，霜花不会出现两遍。
-
-## 独立发布浏览器模块
-
-解压 `dist/fuyao-decorations-browser-<版本>.tgz`，或运行 `npm run build:browser` 在本地生成 `browser-dist/<版本>/`。版本目录内含 ESM 模块、效果目录、排班、月历、样式和插画。浏览器可直接加载对应版本，宿主无需安装 npm 包或重新构建。部署时可将独立发布目录映射到同源 `/decorations/`。
-
-```sh
-# 以受信发布目录的运维账号执行。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.2.1
-# 回滚时指定 versions/ 下已安装的完整历史版本。
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.2.1
-```
-
-发布工具校验文件摘要并原子替换 `current.json`。重新激活已安装的同版本时，文件内容必须一致。指针使用 `Cache-Control: no-store`，版本化文件可长期缓存。宿主为每份页面文档读取一次指针，加载 `versions/<版本>/index.js` 和 `versions/<版本>/style.css` 后启用该版本。保留历史版本以供已打开的页面和回滚使用。FuyaoManager 加载失败时使用随站内置包。发布目录由运维管理，独立于网站构建目录和用户上传目录。
-
-## 排班与月历
-
-`fuyao-decorations/catalog` 提供内置效果目录和预设。`fuyao-decorations/schedule` 按当地日期和时刻匹配规则，返回去重并保留叠放顺序的效果。排班支持四季、节气、公历、农历和时段。时区与排班保存由使用方管理。
+使用 `fuyao-decorations/catalog` 读取内置效果目录和预设，使用 `fuyao-decorations/schedule` 按指定时区计算当前应显示的效果，使用 `fuyao-decorations/calendar-widget` 渲染排班月历：
 
 ```ts
 import { mountDecorationCalendar } from "fuyao-decorations/calendar-widget";
@@ -90,30 +75,103 @@ import "fuyao-decorations/calendar-widget.css";
 const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#calendar")!, {
   locale: "zh-CN",
   timeZone: "Asia/Shanghai",
-  rules: [{ id: "winter", effect: "snowfall", enabled: true, schedule: { mode: "period", period: "winter" } }],
+  rules: [
+    { id: "winter", effect: "snowfall", enabled: true, schedule: { mode: "period", period: "winter" } },
+  ],
   labels: new Map([["snowfall", "飘雪"]]),
 });
 
-// 使用方保存排班后更新显示。
+// 宿主保存排班后刷新月历：
 // calendar.update({ rules, labels });
-// 离开页面时调用 calendar.destroy()。
+// 离开页面时销毁：
+// calendar.destroy();
 ```
 
-月历统计每个日期安排了多少种装饰。选中日期后，每种装饰只列一次，并显示当地生效时段。跨午夜的排班按日期拆开。选中今天时，明细按指定时区标记当前生效的装饰。方向键可逐日或逐周移动。
+月历会统计每天安排了多少种装饰；选中某一天后，列出每种效果当天的生效时段（跨午夜规则按日切分），并在今天标注当前正在运行的效果。支持使用方向键按天或按周移动焦点。
 
-## 构建与维护
+## 集成与发布方式
 
-| 路径 | 内容 |
-|---|---|
-| `src/` | ESM TypeScript 动效、排班匹配和月历 |
-| `src/entries/` | 帧内入口源码，打包为 `dist/frames/<id>.js` |
-| `packs/decoration.seasonal/` | 四季节景统一素材包，包含四季动效、节庆及节气插画、生成器和预设 |
-| `tools/build-resources.mjs` | 生成资源地址索引、浏览器样式和帧内入口 |
-| `tools/pack-layout.mjs` | 素材包资源的目录布局和各构建共用的读取函数 |
-| `tests/` | 日历、渲染生命周期、叠放、动效和帧消息测试 |
+### 独立浏览器发布
 
-每个效果的全部文件放在 `packs/decoration.seasonal/assets/` 下自己的目录里，共三层：`season/spring`、`season/summer`、`season/autumn` 和 `season/winter` 放四季节景，`solar/<节气>` 放二十四节气，`festival/<效果ID>` 放节日效果，`decorations.json` 留在根目录。顶层目录名就是效果的周界层级。文件不在效果自己的目录下、两个目录共用同一文件名，或文件不属于任何效果时，构建失败；使用方因此可以按文件名定位包内资源，并保留它所在的目录。
+如果宿主希望在浏览器中直接按版本加载装饰库，而不用每次重新安装 npm 包或重建站点，可以运行 `npm run build:browser` 生成 `browser-dist/<版本>/`（或直接解压 `dist/fuyao-decorations-browser-<版本>.tgz`）。目录内包含完整 ESM 模块、目录、排班、月历、样式和插画资源。
 
-编辑节气画稿后运行 `npm run generate:solar`，脚本把样式写入该节气的目录；没有 PNG 画稿的节气同时写入 SVG。通过 `npm test` 后再打包。固定 npm 依赖的宿主共用同一份 tarball，支持独立加载的宿主使用对应源码版本生成浏览器发布包。机器人平台的签名装饰归档同样读取包内资源和帧内入口。
+使用 `tools/publish-browser.mjs` 完成版本安装、原子切换和回滚：
 
-模块基于标准 DOM API，包含 40 种效果、46 条预设和 38 组插画（透明底 PNG 与 SVG），适用于 React、Svelte 和普通浏览器应用。各应用管理自己的配置界面、权限和持久化。[素材来源和依赖许可](NOTICE.md)
+```sh
+# 安装版本目录并原子切换 current.json
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.2.1
+
+# 回滚到 versions/ 下已有的历史版本
+node tools/publish-browser.mjs /path/to/decorations --activate 27.2.1
+```
+
+发布脚本会先校验文件摘要，再原子替换 `current.json`。部署时请对 `current.json` 设置 `Cache-Control: no-store`，对 `versions/<版本>/` 下的静态文件开启长期不可变缓存，并保留旧版本目录以供已打开页面和回滚使用。
+
+### 隔离帧宿主集成
+
+对于需要把单个效果隔离在独立 iframe 中运行的宿主：
+
+- 声明 `"script": true` 的效果（`snowfall`、`fireworks`）会随包生成独立帧脚本 `dist/frames/<id>.js`。
+- `fuyao-decorations/frame` 导出 `readHostMessage` 和 `interactiveTargets`，用于校验父窗口传入的 `decoration-pointer` 与 `decoration-pause` 消息。
+- `fuyao-decorations/perimeter` 与 `fuyao-decorations/perimeter.css` 导出 `mountPerimeterFrame` 及配套样式，方便隔离宿主复用一致的边饰布局。
+
+## 技术栈
+
+| 类别 | 选型 |
+| --- | --- |
+| 运行时 | 标准 DOM API、ES Modules（无框架依赖） |
+| 开发语言 | TypeScript 5.9 |
+| 历法与时间 | `tyme4ts`（农历与二十四节气）、`@js-temporal/polyfill` |
+| 构建与样式 | `tsc`、`esbuild`、`PostCSS` |
+| 测试 | Node.js 内置测试运行器、`jsdom` |
+
+## 架构
+
+FuyaoDecorations 把装饰渲染、排班计算与宿主业务解耦：
+
+- **库负责**：内置效果目录与预设、DOM 渲染、角落避让、周界边饰叠放、本地时间排班匹配以及月历展示。
+- **宿主负责**：设置界面、排班持久化、权限控制、时区与主题管理，以及决定何时挂载、暂停或销毁实例。
+
+```mermaid
+flowchart LR
+  Assets["packs/decoration.seasonal/（清单、预设与插画素材）"] --> Build["构建与打包（tools/）"]
+  Core["src/（渲染、边饰、排班与月历）"] --> Build
+  Entries["src/entries/（隔离帧脚本源码）"] --> Build
+  Build --> Npm["npm 压缩包（dist/fuyao-decorations-*.tgz）"]
+  Build --> Browser["独立浏览器发布包（browser-dist/版本/）"]
+  Build --> Frames["独立帧脚本（dist/frames/*.js）"]
+```
+
+## 项目结构
+
+```text
+src/                         核心 ESM TypeScript 渲染器、排班匹配与月历组件
+├── entries/                 独立 iframe 入口源码，打包至 dist/frames/
+packs/decoration.seasonal/   效果清单、排班预设、节气生成器与素材包
+└── assets/                  三层素材目录：season/、solar/、festival/
+tools/                       资源索引、浏览器构建、打包与发布脚本
+tests/                       渲染生命周期、层级、动效、日历与打包测试
+licenses/                    第三方依赖许可证全文
+```
+
+### 常用命令
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run build` | 编译 TypeScript、索引素材、处理样式并打包隔离帧入口 |
+| `npm run build:browser` | 在 `browser-dist/<版本>/` 生成独立浏览器发布目录 |
+| `npm test` | 构建并运行全部自动化测试 |
+| `npm run pack` | 在 `dist/` 生成 npm 与浏览器双归档，并清理旧版本归档 |
+| `npm run generate:solar` | 修改节气源图后重新生成对应样式表与 SVG |
+
+## 来源与许可
+
+插画来源、技术参考与第三方依赖说明见 [NOTICE.md](NOTICE.md)，依赖许可证全文保存在 [licenses/](licenses/)。
+
+本包为私有包（`UNLICENSED`），未经明确授权仅保留项目内分发。
+
+## AI 辅助开发
+
+本项目在开发过程中使用生成式 AI 协助编码。
+
+[![Vibe PR](https://raw.githubusercontent.com/fenxer/llm-things/main/stickers/vibe-pr.svg)](https://github.com/fenxer/llm-things/blob/main/stickers/vibe-pr.svg)

@@ -1,87 +1,72 @@
-<p align="center">English · <a href="README_ZH.md">简体中文</a></p>
+<p align="center">
+  English | <a href="README_ZH.md">简体中文</a>
+</p>
 
-<div align="center">
-  <h1>FuyaoDecorations</h1>
-  <p>Seasonal decoration layers, festival artwork and a monthly schedule calendar for browser applications.</p>
-  <img alt="npm package version 27.2.1" src="https://img.shields.io/badge/version-27.2.1-blue">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ESM-blue">
-</div>
+<h1 align="center">FuyaoDecorations</h1>
 
-## Get started
+<p align="center">Framework-independent seasonal effects, festival artwork, solar-term scenes, and a monthly schedule calendar for browser applications.</p>
 
-Build and pack with Node 22.13 or newer and `tar`. `npm run pack` writes the npm and standalone browser archives to `dist/` and removes older FuyaoDecorations archives there once both new files are ready. Copy the npm tarball to the consuming application and reference it with a `file:` dependency.
+<p align="center">
+  <img alt="Version 27.2.1" src="https://img.shields.io/badge/version-27.2.1-blue">
+  <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
+  <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
+</p>
+
+FuyaoDecorations is a browser decoration library built on standard DOM APIs, with no React, Svelte, or other UI framework runtime dependency. It bundles 40 effects, 46 schedule presets, and 38 illustrations covering the four seasons, 24 solar terms, and 12 festivals, along with schedule matching and an interactive month calendar widget.
+
+## Features
+
+- **40 built-in effects and 46 presets**: Covers 4 seasonal scenes (`spring-blossoms`, `summer-pond`, `autumn-leaves`, `snowfall`), 24 solar terms, and 12 festivals, paired with 38 transparent PNG and SVG illustrations.
+- **Perimeter frames with tier stacking**: 12 effects ship edge frame artwork that mounts beneath active motion layers. Frames automatically stack by tier (seasons below solar terms, festivals on top) regardless of mount order, and switch to a still frame when reduced motion is enabled.
+- **Shared corner layout and cross-route continuity**: Corner scenes share the four viewport corners automatically—avoiding collisions, mirroring artwork when moved to the opposite side, and pausing cleanly when all corners are full. Keeping one persistent container in an SPA lets snowfall, animations, and scenes run uninterrupted across routes.
+- **Schedule matching and month calendar**: Matches enabled rules against local civil time across seasons, solar terms, Gregorian dates, lunar dates, and daily time windows. Includes a keyboard-navigable month calendar widget showing daily effect counts, merged time slots, and currently active effects.
+- **Flexible delivery**: Install as a local npm tarball, publish versioned standalone browser releases with atomic activation and rollback, or load prebuilt frame scripts in sandboxed hosts.
+
+## Requirements
+
+- **Build and packaging**: Node.js 22.13 or newer, plus `tar` (used by `npm run pack`).
+- **Runtime**: Modern browser supporting standard DOM APIs and ES modules.
+
+## Quick start
+
+### 1. Build and install
+
+Build, test, and package locally, then install the generated npm tarball in your application:
 
 ```sh
 npm ci
 npm test
 npm run pack
-# Copy dist/fuyao-decorations-27.2.1.tgz to the consuming application's vendor directory, then run there.
+# Copy dist/fuyao-decorations-27.2.1.tgz to your application, then install it:
 npm install --save-exact ./vendor/fuyao-decorations-27.2.1.tgz
 ```
+
+### 2. Mount decorations
+
+Mount every effect into a single fixed, non-interactive overlay container above your application's highest layer (`position: fixed; inset: 0; z-index: <above your UI>; pointer-events: none`). The library manages layer order, corner allocation, and perimeter frame stacking inside that container.
 
 ```ts
 import { mountDecoration } from "fuyao-decorations";
 import "fuyao-decorations/style.css";
 
-// One container for every effect: fixed, above the top layer of the application, transparent to input.
 const host = document.querySelector<HTMLElement>("#decorations")!;
 const snow = mountDecoration(host, "snowfall");
 const village = mountDecoration(host, "winter-village");
 
+// Temporarily hide or freeze without losing animation state
 snow.setPaused(true);
 snow.setPaused(false);
-// Destroy both handles when the decoration host unmounts.
+
+// Clean up when unmounting or disabling an effect
 village.destroy();
 snow.destroy();
 ```
 
-Mount every effect into one container and keep it in a persistent shell. The module orders its own layers and perimeter frames inside the container, so the host only places the container above its own top layer: `position: fixed; inset: 0; z-index: <above your top layer>; pointer-events: none`.
+In single-page applications, place `#decorations` in a persistent shell and key active handles by effect ID so running animations survive route changes.
 
-Corner scenes share the four corners of the document. They keep an assigned corner while active, try the opposite side first when their preferred corner is occupied, and wait in a paused state when all four are occupied. Built-in artwork can mirror on a side change. Each handle can pause or destroy its own layer. In a single-page application, mount decorations in a persistent shell and keep active instances keyed by effect ID so snowfall, flyovers, and other animations continue across routes. To hide a layer temporarily, call `setPaused(true)` and resume it with `setPaused(false)`.
+### 3. Schedule rules and month calendar
 
-## Perimeter frames
-
-An effect can ship perimeter plates: transparent PNGs named `<id>-top.png`, `<id>-left.png`, `<id>-right.png` and `<id>-bottom.png` in the directory of the effect in the pack's asset folder, each below 256 KiB. The build registers the sides an effect has, and `mountDecoration` mounts them below the layers in a stage shared by the container, so petals, snow, fireworks and corner scenes stay in front. Twelve effects ship plates: the seasonal effects `spring-blossoms`, `snowfall` and `autumn-leaves` with four each, `summer-pond` with three and keeps its lotus banks as the bottom of its frame; the festival effects `winter-village` and `lantern-court`; and the solar terms `solar-dongzhi`, `solar-xiaohan`, `solar-dahan`, `solar-lichun`, `solar-yushui` and `solar-jingzhe`.
-
-The top and bottom plates each hang twice from the same picture: once from the left edge and once from the right. Below the wide breakpoints only the left half shows and spans the whole edge at its own proportions. From 1280px wide, or from 960px at an aspect ratio of 18:10 and wider, both halves show and keep to their edges at the responsive width of the pond banks, each fading out towards the middle, so neither end of the edge shrinks away from the viewport or ends in a cut. Side plates sit centred against the left and right edges and recede on narrow screens. A slow breeze moves the plates only while the system allows motion, and the two halves of a plate move in phase.
-
-Inside the stage a frame takes the z-index of its tier, so frames stack season (`spring-blossoms`, `summer-pond`, `autumn-leaves`, `snowfall`) under solar terms under festival effects whatever order the host mounts effects in. While a solar term or festival decoration of the container is showing, the season frame steps back. While a festival decoration is showing, the solar term frame softens and sways out of step with it.
-
-Under reduced motion the plates stay and the breeze stops. An effect that is otherwise motion only, such as `spring-blossoms`, then shows its plates and nothing else, so `supportsReducedMotion` returns `true` for it once it has plates.
-
-`fuyao-decorations/perimeter` exports `mountPerimeterFrame(root, id, frameLayers, tier)`, and `fuyao-decorations/perimeter.css` holds the layout and motion of the plates. Hosts that render one effect per isolated frame and write the frame document themselves reuse both.
-
-## Isolated frame entries
-
-An effect whose manifest entry sets `"script": true` ships a standalone frame entry at `dist/frames/<id>.js`. A host that renders one effect per isolated frame delivers the effect with its own archive instead of bundling the renderer: it writes the theme and the scriptless fallback into the frame document, includes the entry as the frame's only script, and keeps the frame without network, storage, credentials or a bridge to the application.
-
-The entry accepts two messages from its direct parent window and discards everything else:
-
-| Message | Fields |
-|---|---|
-| `decoration-pointer` | `phase` (`down`, `move`, `up`, `cancel`), `x`, `y`, `pointerId`, `buttons` |
-| `decoration-pause` | `paused` |
-
-The host forwards pointer positions only for a primary mouse press that starts away from controls, embedded frames and pictures. `fuyao-decorations/frame` exports that target list as `interactiveTargets` and the message reader `readHostMessage`. The frame sends nothing back. `snowfall` replaces its fallback flakes with the drawn field and takes drags through these messages. `fireworks` adds its canvas before the static illustration, which yields once the first frame is drawn. Both entries read the initial pause state from `data-motion-paused` on the document root and stay at the fallback under reduced motion.
-
-The SVG corner frost of `snowfall` yields to perimeter plates mounted along the same edge. A host that mounts the plates of a `snowfall` frame beside it writes the plated edges to `data-plated-edges` on the document root, as a space-separated list of `top` and `bottom`; the entry then draws no corner frost along those edges, so the frost does not appear twice.
-
-## Independent browser releases
-
-Extract `dist/fuyao-decorations-browser-<version>.tgz` or run `npm run build:browser` to generate `browser-dist/<version>/` locally. The version directory contains the ESM runtime, catalog, scheduler, month calendar, stylesheet and artwork. The browser can import the release directly without npm or a host rebuild. A same-origin host can serve the publishing directory as `/decorations/`.
-
-```sh
-# Run as the operator who owns the trusted serving directory.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations browser-dist/27.2.1
-# On rollback, point to a complete release already installed in versions/.
-node tools/publish-browser.mjs /srv/fuyao-admin/decorations --activate 27.2.1
-```
-
-The publisher verifies file checksums and atomically replaces `current.json`; a version already installed can only be activated again with identical contents. Serve the pointer with `Cache-Control: no-store` and versioned files with immutable caching. Hosts read `current.json` once per document, then load `versions/<version>/index.js` and `versions/<version>/style.css` before enabling the release. Keep prior versions available for open pages and rollback. FuyaoManager uses its bundled package as a fallback. Serve releases from an operator-owned directory outside website builds and user uploads.
-
-## Schedules and month calendar
-
-`fuyao-decorations/catalog` provides the built-in effect manifests and presets. `fuyao-decorations/schedule` matches enabled rules against a local civil time and returns different effects in stacking order. It supports seasons, solar terms, Gregorian and lunar dates, and time windows. The host chooses the time zone and stores its schedule.
+Use `fuyao-decorations/catalog` for built-in effect manifests and presets, `fuyao-decorations/schedule` to evaluate active effects for a given time zone, and `fuyao-decorations/calendar-widget` to render a monthly overview:
 
 ```ts
 import { mountDecorationCalendar } from "fuyao-decorations/calendar-widget";
@@ -90,30 +75,103 @@ import "fuyao-decorations/calendar-widget.css";
 const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#calendar")!, {
   locale: "en-US",
   timeZone: "Asia/Shanghai",
-  rules: [{ id: "winter", effect: "snowfall", enabled: true, schedule: { mode: "period", period: "winter" } }],
+  rules: [
+    { id: "winter", effect: "snowfall", enabled: true, schedule: { mode: "period", period: "winter" } },
+  ],
   labels: new Map([["snowfall", "Snowfall"]]),
 });
 
-// Reconcile the visible calendar after a host saves its configuration.
+// Refresh after saving schedule changes:
 // calendar.update({ rules, labels });
-// calendar.destroy() when leaving the view.
+// Clean up when leaving the view:
+// calendar.destroy();
 ```
 
-The month grid counts distinct effects scheduled on each date. The selected date lists each effect once with its local time slots, including the portion of an overnight rule within that date. Today's list marks effects that are active now in the host's time zone. Arrow keys move between dates.
+Each calendar cell shows how many distinct effects are scheduled for that day. Selecting a date lists each effect with its local time windows (splitting overnight rules at midnight) and highlights effects active right now. Arrow keys move across days and weeks.
 
-## Build and maintain
+## Delivery modes
 
-| Path | Contents |
-|---|---|
-| `src/` | ESM TypeScript effects, schedule matcher and calendar |
-| `src/entries/` | Frame entry sources, bundled to `dist/frames/<id>.js` |
-| `packs/decoration.seasonal/` | Unified seasonal effects, festival and solar term artwork, generators and presets |
-| `tools/build-resources.mjs` | Asset URL registry, scoped browser CSS and frame entries |
-| `tools/pack-layout.mjs` | Directory layout of the pack assets and the reader shared by the builds |
-| `tests/` | Calendar, rendering lifecycle, stacking, motion and frame message tests |
+### Standalone browser releases
 
-The files of each effect sit in one directory of `packs/decoration.seasonal/assets/`, three levels deep: `season/spring`, `season/summer`, `season/autumn` and `season/winter` hold the seasonal scenes, `solar/<term>` the twenty-four solar terms and `festival/<id>` the festival effects. `decorations.json` stays at the root. The top level is the frame tier of the effect. The build fails on a file outside the directory of its effect, on a base name shared by two directories and on a file that belongs to no effect, so a consumer may resolve a pack asset by its base name and keep the directory it finds it in.
+If a host loads decorations directly in the browser without npm or a rebuild, generate a self-contained version directory (`browser-dist/<version>/`) with `npm run build:browser` or extract `dist/fuyao-decorations-browser-<version>.tgz`. Each directory contains the ESM runtime, catalog, scheduler, calendar, styles, and artwork.
 
-After changing solar term source drawings, run `npm run generate:solar`; it writes the stylesheet and, for a term without a PNG print, the SVG into the directory of that term. Run `npm test` before packaging. Use the same npm tarball for bundled consumers and build an independent release from the same source version for compatible browser hosts. Robot Platform reads the pack assets and the frame entries to build its signed decoration archives.
+Publish or roll back releases with `tools/publish-browser.mjs`:
 
-The package uses standard DOM APIs with no React or Svelte dependency. It includes 40 effects, 46 presets and 38 illustrations (transparent PNGs and SVGs). The applications own their settings UI, persistence and authorization. [Attribution and dependencies](NOTICE.md)
+```sh
+# Install a release directory and atomically switch current.json
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.2.1
+
+# Roll back to a version already installed under versions/
+node tools/publish-browser.mjs /path/to/decorations --activate 27.2.1
+```
+
+The publisher verifies file checksums before replacing `current.json`. Serve `current.json` with `Cache-Control: no-store` and versioned files under `versions/<version>/` with immutable caching, keeping older versions available for already-open tabs and rollbacks.
+
+### Isolated frame hosts
+
+For hosts that render each effect inside a sandboxed iframe rather than bundling the full renderer:
+
+- Effects with `"script": true` (`snowfall` and `fireworks`) ship standalone frame bundles at `dist/frames/<id>.js`.
+- `fuyao-decorations/frame` exports `readHostMessage` and `interactiveTargets` for validating parent-to-frame `decoration-pointer` and `decoration-pause` messages.
+- `fuyao-decorations/perimeter` and `fuyao-decorations/perimeter.css` export `mountPerimeterFrame` and shared frame styles so isolated hosts can render edge plates consistently.
+
+## Tech stack
+
+| Area | Choice |
+| --- | --- |
+| Runtime | Standard DOM APIs, ES Modules (framework-independent) |
+| Language | TypeScript 5.9 |
+| Calendar and time | `tyme4ts` (lunar calendar & solar terms), `@js-temporal/polyfill` |
+| Build and CSS | `tsc`, `esbuild`, `PostCSS` |
+| Testing | Node.js built-in test runner, `jsdom` |
+
+## Architecture
+
+FuyaoDecorations separates visual rendering and calendar logic from host application concerns:
+
+- **Library owns**: Effect catalog and presets, DOM rendering, corner allocation, perimeter frame stacking, schedule evaluation, and the month calendar widget.
+- **Host owns**: Settings UI, persistence, user permissions, time zone selection, theme integration, and deciding when to mount, pause, or destroy handles.
+
+```mermaid
+flowchart LR
+  Assets["packs/decoration.seasonal/ (manifests, presets, artwork)"] --> Build["Build and Pack (tools/)"]
+  Core["src/ (renderer, perimeter, schedule, calendar)"] --> Build
+  Entries["src/entries/ (frame scripts)"] --> Build
+  Build --> Npm["npm tarball (dist/fuyao-decorations-*.tgz)"]
+  Build --> Browser["Browser release (browser-dist/version/)"]
+  Build --> Frames["Frame scripts (dist/frames/*.js)"]
+```
+
+## Project structure
+
+```text
+src/                         Core ESM TypeScript renderer, schedule matcher, and calendar
+├── entries/                 Standalone iframe entry sources bundled to dist/frames/
+packs/decoration.seasonal/   Authoritative effect manifest, presets, generators, and artwork
+└── assets/                  Three-tier asset tree: season/, solar/, and festival/
+tools/                       Resource indexing, browser release builder, packer, and publisher
+tests/                       Lifecycle, stacking, motion, calendar, and package tests
+licenses/                    Third-party dependency license texts
+```
+
+### Common commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run build` | Compile TypeScript, index assets, scope CSS, and bundle frame entries |
+| `npm run build:browser` | Build the standalone browser release under `browser-dist/<version>/` |
+| `npm test` | Build and run the test suite |
+| `npm run pack` | Generate npm and browser `.tgz` archives in `dist/` and prune older archives |
+| `npm run generate:solar` | Regenerate solar-term stylesheets and SVGs after editing source drawings |
+
+## Attribution and license
+
+Third-party dependency licenses and artwork credits are listed in [NOTICE.md](NOTICE.md) and [licenses/](licenses/).
+
+This package is private (`UNLICENSED`) and is retained for in-project distribution unless explicitly authorized.
+
+## AI-assisted development
+
+This project was developed with assistance from generative AI.
+
+[![Vibe PR](https://raw.githubusercontent.com/fenxer/llm-things/main/stickers/vibe-pr.svg)](https://github.com/fenxer/llm-things/blob/main/stickers/vibe-pr.svg)
