@@ -13,3 +13,7 @@
 - 顶边和底边各由左右两半挂载（`perimeter-top-left`、`perimeter-top-right`、`perimeter-bottom-left`、`perimeter-bottom-right`，同一 PNG 地址）：宽屏断点（`min-width: 1280px`，或 `min-width: 960px` 且 `min-aspect-ratio: 18/10`）之下只显示左半并铺满整条边，不设 `max-height`、`object-fit` 缩放或 `margin-inline: auto`；断点之上两半各贴一侧，向中间渐隐。两半共用一条动效规则以保证同相位。改动边饰类名或布局时同步 `tests/perimeter.test.ts`、`tests/mount.test.mjs` 与各宿主的断言。
 - 宿主把所有效果挂进同一个覆盖层容器，容器 `position: fixed` 且 `z-index` 高于宿主自身的最高层；图层和周界的顺序由模块在容器内安排，宿主不为单个效果调整层级。周界共用容器内唯一的 `.fuyao-perimeter-stage`（`z-index: 39`，紧贴图层 40 下方），周界容器在台内按层级取 1、2、3。层级为 season（`spring-blossoms`、`summer-pond`、`autumn-leaves`、`snowfall`）、solar（`solar-*`）、festival（其余）。同一容器里有节气或节日装饰正在显示时季节周界退居，节日显示时节气周界淡化；规则写在 `src/layer.css`，用 `:has(> …)` 匹配容器的直接子图层。周界与图层插画同享透明度，微动效只在允许动态时开启；减动时仅有动效的效果保留静态边饰，不挂载飘花和雪场。
 - README 保持英文与简体中文两个入口。插画及技术参考来源写入 NOTICE。未经明确授权，保留项目内分发。
+
+## 规则维护
+
+- 只记录可公开的项目约定，使用仓库相对路径和脱敏示例。个人设置、真实设备标识、凭据、内部地址及现场运维记录留在仓库外。提交前核对差异及引用文件，保留必要的验证与安全约束。
