@@ -7,7 +7,7 @@
 <p align="center">不依赖前端框架的网页季节动效、节庆插画、二十四节气场景与排班月历库。</p>
 
 <p align="center">
-  <img alt="版本 27.2.1" src="https://img.shields.io/badge/version-27.2.1-blue">
+  <img alt="版本 27.3.0" src="https://img.shields.io/badge/version-27.3.0-blue">
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
   <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
 </p>
@@ -20,6 +20,7 @@ FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其�
 - **分层周界边饰**：12 种效果自带屏幕边缘装饰图，统一铺在动态图层下方。边饰按“季节在下、节气居中、节日在上”自动排序，与挂载先后无关；系统开启减少动态效果时自动保留静态边饰。
 - **自动避让的角落布局与跨路由续播**：角落插画自动共享页面四角，发生冲突时优先换到对侧并按需镜像，四角占满后自动暂停等待。在单页应用中把容器放在常驻外壳里，切换路由时飘雪、飞行等动效不会中断。
 - **本地时间排班与月历组件**：按指定时区的本地时间匹配四季、节气、公历、农历和每日时段。配套月历组件支持统计每日效果数量、合并本地生效时段、标记当前正在生效的效果，并可用方向键切换日期。
+- **排班与普通展示独立开关、可共存**：排班装饰与普通展示可分别开关，也可同时开启。普通展示按手动设定的优先级（数组越靠前优先级越高）展示，支持添加、删除与重排，跨来源按效果去重，重排或切换开关时仍在展示的效果不重新挂载。
 - **多种接入与发布方式**：既可以打成本地 npm 包给前端项目引入，也能生成带版本号的独立浏览器发布目录实现原子切换和回滚，还为隔离 iframe 宿主提供独立脚本文档入口。
 
 ## 环境要求
@@ -37,8 +38,8 @@ FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其�
 npm ci
 npm test
 npm run pack
-# 将 dist/fuyao-decorations-27.2.1.tgz 复制到业务项目后安装：
-npm install --save-exact ./vendor/fuyao-decorations-27.2.1.tgz
+# 将 dist/fuyao-decorations-27.3.0.tgz 复制到业务项目后安装：
+npm install --save-exact ./vendor/fuyao-decorations-27.3.0.tgz
 ```
 
 ### 2. 挂载装饰效果
@@ -89,6 +90,56 @@ const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#c
 
 月历会统计每天安排了多少种装饰；选中某一天后，列出每种效果当天的生效时段（跨午夜规则按日切分），并在今天标注当前正在运行的效果。支持使用方向键按天或按周移动焦点。
 
+### 4. 排班与普通展示共存
+
+使用 `fuyao-decorations/display`（包根入口 `fuyao-decorations` 和独立浏览器版 `index.js` 也导出了同样的接口）在两个独立开关下计算应展示的效果，再用 `mountDecorationStage` 把合并结果挂进同一个共享容器。本库不读写任何偏好存储，也不提供设置界面：开关状态、添加/删除/排序控件、持久化、时区选择和定时刷新全部由调用方负责。
+
+```ts
+import { mountDecorationStage } from "fuyao-decorations";
+import { decorationPacks } from "fuyao-decorations/catalog";
+import { normalizeManualDecorationItems, selectDisplayEffects, type ManualDecorationItem } from "fuyao-decorations/display";
+import type { DecorationRule } from "fuyao-decorations/schedule";
+import "fuyao-decorations/style.css";
+
+// 开关状态与列表顺序由宿主保存；数组顺序即手动优先级（下标 0 最高）。
+let scheduleEnabled = true;
+let manualEnabled = true;
+let rules: readonly DecorationRule[] = [
+  { id: "winter", effect: "snowfall", enabled: true, schedule: { mode: "period", period: "winter" } },
+];
+let manualItems: ManualDecorationItem[] = normalizeManualDecorationItems([
+  { id: "pin-pond", effect: "summer-pond" },
+  { id: "pin-snow", effect: "snowfall" },
+]);
+const availableEffects = new Set(decorationPacks.flatMap(pack => pack.effects.map(effect => effect.id)));
+
+const host = document.querySelector<HTMLElement>("#decorations")!;
+const stage = mountDecorationStage(host, {
+  reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+});
+
+function syncDecorations() {
+  const effects = selectDisplayEffects({ rules, scheduleEnabled, manualItems, manualEnabled }, availableEffects);
+  stage.update({ effects });
+}
+syncDecorations();
+
+// 在宿主的设置回调里修改上述变量后调用 syncDecorations()：
+// - 排班开关：scheduleEnabled = next;
+// - 普通展示开关：manualEnabled = next;
+// - 添加：manualItems = normalizeManualDecorationItems([...manualItems, { id: "pin-lantern", effect: "lantern-court" }]);
+// - 删除：manualItems = manualItems.filter(item => item.id !== "pin-pond");
+// - 优先级排序：把条目移动到 manualItems 的新下标位置；
+// - 会话级暂停：stage.update({ effects: selectDisplayEffects({ rules, scheduleEnabled, manualItems, manualEnabled }, availableEffects), paused });
+// - 卸载：stage.destroy();
+```
+
+- **两个开关互不影响**：`scheduleEnabled` 默认 `true`，`manualEnabled` 默认 `false`。`scheduleEnabled` 设为 `false` 后即使规则命中也不显示任何排班装饰；`manualEnabled` 设为 `false` 后普通展示列表不生效。两者都为 `false` 时 `selectDisplayEffects` 返回 `[]`。
+- **普通展示列表与优先级**：`normalizeManualDecorationItems` 校验列表项 `id` 和 `effect` 的格式，按 `id` 和 `effect` 分别去重（保留首次出现即优先级最高的那一项），单条 `enabled` 缺省归一为 `true`，并保留格式合法但当前未安装包的效果 ID（便于设置页显示不可用项）。`selectDisplayEffects` 再按 `availableEffects` 和 `item.enabled !== false` 过滤实际可展示的效果。
+- **共存合并顺序**：两个开关同时打开时，普通展示条目按给定优先级在前，排班当前命中的效果（沿用 `selectDecorationRules` 顺序，遵循规则 `enabled`、`dateRange` 和 `now`）追加在后。同一效果同时被两边选中只展示一次。传入 `now`（如宿主按时区换算好的本地 `PlainDateTime`）可按指定时刻计算。
+- **共享舞台展示**：`mountDecorationStage` 把所有效果挂进同一个 `host`，排班与普通展示的周界层级和 CSS 融合规则跨来源生效。调整优先级顺序、关闭其中一个来源或增删条目时，仍在列表中的效果保留原有实例和 DOM 节点（动效不中断）。图层与同层级周界的 DOM 顺序跟随 `effects` 数组顺序（跨层级周界仍保持 `season < solar < festival`），排在前面的条目优先申请空闲角落且不抢占已就位的角落分配。`paused` 原位更新，`reducedMotion` 变化时会重建内部实例（与减动重渲染一致）。
+- **自绘或 iframe 舞台**：每个效果在独立 iframe 或自有布局中渲染的宿主，可以只调用 `selectDisplayEffects` 拿到有序 ID 列表，再交给自己的布局和 `allocateDecorationCorners` 使用。单个挂载时也可直接用 `MountOptions.priority` 和 `DecorationHandle.setPriority` 控制空闲角落的竞争顺序。
+
 ## 集成与发布方式
 
 ### 独立浏览器发布
@@ -99,10 +150,10 @@ const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#c
 
 ```sh
 # 安装版本目录并原子切换 current.json
-node tools/publish-browser.mjs /path/to/decorations browser-dist/27.2.1
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.3.0
 
 # 回滚到 versions/ 下已有的历史版本
-node tools/publish-browser.mjs /path/to/decorations --activate 27.2.1
+node tools/publish-browser.mjs /path/to/decorations --activate 27.3.0
 ```
 
 发布脚本会先校验文件摘要，再原子替换 `current.json`。部署时请对 `current.json` 设置 `Cache-Control: no-store`，对 `versions/<版本>/` 下的静态文件开启长期不可变缓存，并保留旧版本目录以供已打开页面和回滚使用。
@@ -129,8 +180,8 @@ node tools/publish-browser.mjs /path/to/decorations --activate 27.2.1
 
 FuyaoDecorations 把装饰渲染、排班计算与宿主业务解耦：
 
-- **库负责**：内置效果目录与预设、DOM 渲染、角落避让、周界边饰叠放、本地时间排班匹配以及月历展示。
-- **宿主负责**：设置界面、排班持久化、权限控制、时区与主题管理，以及决定何时挂载、暂停或销毁实例。
+- **库负责**：内置效果目录与预设、DOM 渲染、角落避让、周界边饰叠放、本地时间排班匹配、普通展示与排班的合并选取及共享舞台排序，以及月历展示。
+- **宿主负责**：设置界面（含展示开关与普通列表的增删排序）、开关与列表持久化、权限控制、时区选择与排班定时器、主题管理，以及会话级暂停或卸载时机。
 
 ```mermaid
 flowchart LR

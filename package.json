@@ -1,6 +1,6 @@
 {
   "name": "fuyao-decorations",
-  "version": "27.2.1",
+  "version": "27.3.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -41,6 +41,10 @@
     "./schedule": {
       "types": "./dist/schedule.d.ts",
       "import": "./dist/schedule.js"
+    },
+    "./display": {
+      "types": "./dist/display.d.ts",
+      "import": "./dist/display.js"
     },
     "./snow": {
       "types": "./dist/snow.d.ts",

@@ -63,7 +63,7 @@ test("standalone npm tarball includes the full signed-pack source layout and cal
     assert.deepEqual([...files].filter(file => file.startsWith(location) &&
       file.slice(location.length).split("/").length !== 3 && file !== location + "decorations.json"), []);
   }
-  for (const file of ["calendar-widget.js", "calendar-widget.d.ts", "calendar-widget.css", "style.css", "perimeter.js", "perimeter.d.ts", "perimeter.css"]) {
+  for (const file of ["calendar-widget.js", "calendar-widget.d.ts", "calendar-widget.css", "style.css", "perimeter.js", "perimeter.d.ts", "perimeter.css", "display.js", "display.d.ts"]) {
     assert.ok(files.has("dist/" + file));
   }
 });

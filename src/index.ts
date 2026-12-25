@@ -7,9 +7,13 @@ import { createSeasonalScene, isSeasonalEffect } from "./seasonal.js";
 import { mountSnowfall } from "./snow.js";
 
 export { hasDecoration, supportsReducedMotion } from "./catalog.js";
+export { normalizeManualDecorationItems, selectDisplayEffects } from "./display.js";
+export type { DecorationDisplayInput, ManualDecorationItem } from "./display.js";
 
 export interface DecorationHandle {
   setPaused(value: boolean): void;
+  /** Re-rank this layer when competing for free corners; settled corner assignments stay in place. */
+  setPriority?(priority: number): void;
   destroy(): void;
 }
 
@@ -19,10 +23,13 @@ export interface MountOptions {
   reducedMotion?: boolean;
   /** An alternate trusted URL for this effect's illustration. */
   assetUrl?: string;
+  /** Lower values claim free corners first among unassigned layers (default 0, stable on ties). */
+  priority?: number;
 }
 
 interface CornerLayer {
   preferred: DecorationCorner;
+  rank(): number;
   place(corner: DecorationCorner | undefined, sharedRow: boolean): void;
 }
 
@@ -36,7 +43,8 @@ function registerCornerLayer(doc: Document, layer: CornerLayer) {
   documentLayouts.set(doc, layout);
 
   function placeLayers() {
-    const items = Array.from(layout.layers, key => ({ key, preferred: key.preferred }));
+    const ordered = Array.from(layout.layers).sort((left, right) => left.rank() - right.rank());
+    const items = ordered.map(key => ({ key, preferred: key.preferred }));
     layout.corners = allocateDecorationCorners(items, layout.corners);
     const occupied = new Set(layout.corners.values());
     const sharedTop = occupied.has("top-left") && occupied.has("top-right");
@@ -50,10 +58,18 @@ function registerCornerLayer(doc: Document, layer: CornerLayer) {
 
   layout.layers.add(layer);
   placeLayers();
-  return () => {
-    if (!layout.layers.delete(layer)) return;
-    placeLayers();
-    if (layout.layers.size === 0) documentLayouts.delete(doc);
+  let released = false;
+  return {
+    refresh() {
+      if (!released) placeLayers();
+    },
+    release() {
+      if (released) return;
+      released = true;
+      if (!layout.layers.delete(layer)) return;
+      placeLayers();
+      if (layout.layers.size === 0) documentLayouts.delete(doc);
+    },
   };
 }
 
@@ -131,6 +147,7 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
     layer.append(scene);
   }
   let paused = options.paused ?? false;
+  let priority = options.priority ?? 0;
   let waitingForCorner = preferred !== undefined;
   let motion: DecorationHandle | undefined;
   let frame: HTMLElement | undefined;
@@ -181,8 +198,9 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
     display();
   }
 
-  const releaseCorner = preferred && registerCornerLayer(doc, {
+  const cornerRegistration = preferred && registerCornerLayer(doc, {
     preferred,
+    rank: () => priority,
     place(corner, sharedRow) {
       waitingForCorner = corner === undefined;
       if (corner) {
@@ -202,6 +220,11 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
   doc.addEventListener("visibilitychange", display);
   return {
     setPaused(value) { paused = value; display(); },
+    setPriority(value) {
+      if (priority === value) return;
+      priority = value;
+      cornerRegistration?.refresh();
+    },
     destroy() {
       media?.removeEventListener("change", render);
       forced?.removeEventListener("change", render);
@@ -209,8 +232,157 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
       motion?.destroy();
       motion = undefined;
       if (frame) unmountPerimeterFrame(frame);
+      frame = undefined;
       layer.remove();
-      releaseCorner?.();
+      cornerRegistration?.release();
+    },
+  };
+}
+
+export interface DecorationStageOptions {
+  effects?: readonly string[];
+  paused?: boolean;
+  reducedMotion?: boolean;
+}
+
+export interface DecorationStageUpdate {
+  effects: readonly string[];
+  paused?: boolean;
+  reducedMotion?: boolean;
+}
+
+export interface DecorationStageHandle {
+  update(update: DecorationStageUpdate): void;
+  destroy(): void;
+}
+
+/** The longest run of layers that already rise in the stacking order keeps its nodes, so only the others move. */
+function toMove(positions: readonly number[]): boolean[] {
+  const ends: number[] = [];
+  const lengths = positions.map(position => {
+    let length = 0;
+    while (ends[length] !== undefined && ends[length] < position) length += 1;
+    ends[length] = position;
+    return length;
+  });
+  const settled = new Set<number>();
+  for (let index = positions.length - 1, length = ends.length - 1; index >= 0 && length >= 0; index -= 1) {
+    if (lengths[index] === length) { settled.add(index); length -= 1; }
+  }
+  return positions.map((_, index) => !settled.has(index));
+}
+
+/** Reorder `ordered` (all current children of `parent`) among their current slots with minimal moves. */
+function reorderSubset(parent: HTMLElement, ordered: readonly HTMLElement[]) {
+  if (ordered.length < 2) return;
+  const children = Array.from(parent.children);
+  const moving = toMove(ordered.map(node => children.indexOf(node)));
+  let anchor: Element | null = null;
+  for (let index = ordered.length - 1; index >= 0; index -= 1) {
+    const node = ordered[index];
+    if (moving[index] && node.nextSibling !== anchor) parent.insertBefore(node, anchor);
+    anchor = node;
+  }
+}
+
+/**
+ * Mount many effects into one shared container so perimeter blending and tiers apply across all of
+ * them. `effects` is ordered by priority (index 0 highest): layers and same-tier frames follow that
+ * order and earlier entries claim free corners first. Surviving effects keep their nodes and handles.
+ */
+export function mountDecorationStage(host: HTMLElement, options: DecorationStageOptions = {}): DecorationStageHandle {
+  interface Entry { handle: DecorationHandle; layer: HTMLElement }
+  const entries = new Map<string, Entry>();
+  let paused = options.paused ?? false;
+  let reducedMotion = options.reducedMotion;
+  let destroyed = false;
+
+  function mountMissing(ids: readonly string[]) {
+    for (let index = 0; index < ids.length; index += 1) {
+      const id = ids[index];
+      if (entries.has(id)) continue;
+      const before = new Set(host.children);
+      const handle = mountDecoration(host, id, { paused, reducedMotion, priority: index });
+      const layer = Array.from(host.children).find(
+        (node): node is HTMLElement => !before.has(node) && node.classList.contains("fuyao-decoration"),
+      );
+      if (!layer) {
+        handle.destroy();
+        continue;
+      }
+      entries.set(id, { handle, layer });
+    }
+  }
+
+  function orderFrames(stage: HTMLElement | null, ids: readonly string[]) {
+    if (!stage) return;
+    const frames = Array.from(stage.children).filter(
+      (node): node is HTMLElement => node.classList.contains("fuyao-perimeter-frame"),
+    );
+    const frameOf = new Map<string, HTMLElement>();
+    for (const frame of frames) frameOf.set(frame.dataset.frameEffect ?? "", frame);
+    const byTier = new Map<string, HTMLElement[]>();
+    for (const id of ids) {
+      const frame = frameOf.get(id);
+      if (!frame) continue;
+      const tier = frame.dataset.frameTier ?? "";
+      const group = byTier.get(tier) ?? [];
+      group.push(frame);
+      byTier.set(tier, group);
+    }
+    for (const group of byTier.values()) reorderSubset(stage, group);
+  }
+
+  function apply(update: DecorationStageUpdate) {
+    if (destroyed) return;
+    const nextPaused = "paused" in update ? update.paused ?? false : paused;
+    const nextReducedMotion = "reducedMotion" in update ? update.reducedMotion : reducedMotion;
+    if (nextReducedMotion !== reducedMotion) {
+      for (const entry of entries.values()) entry.handle.destroy();
+      entries.clear();
+      reducedMotion = nextReducedMotion;
+    }
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    for (const id of update.effects) {
+      if (seen.has(id) || !hasDecoration(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+    for (const [id, entry] of entries) {
+      if (!seen.has(id)) {
+        entry.handle.destroy();
+        entries.delete(id);
+      } else if (nextPaused !== paused) {
+        entry.handle.setPaused(nextPaused);
+      }
+    }
+    paused = nextPaused;
+    mountMissing(ids);
+    for (let index = 0; index < ids.length; index += 1) {
+      entries.get(ids[index])?.handle.setPriority?.(index);
+    }
+    const orderedLayers = ids.flatMap(id => entries.get(id)?.layer ?? []);
+    reorderSubset(host, orderedLayers);
+    const stage = Array.from(host.children).find(
+      (node): node is HTMLElement => node.classList.contains("fuyao-perimeter-stage"),
+    ) ?? null;
+    if (stage) {
+      const children = Array.from(host.children);
+      const stageIndex = children.indexOf(stage);
+      if (children.slice(stageIndex + 1).some(node => node.classList.contains("fuyao-decoration"))) host.append(stage);
+    }
+    orderFrames(stage, ids);
+  }
+
+  apply({ effects: options.effects ?? [], paused, reducedMotion });
+  return {
+    update: apply,
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      for (const entry of entries.values()) entry.handle.destroy();
+      entries.clear();
     },
   };
 }

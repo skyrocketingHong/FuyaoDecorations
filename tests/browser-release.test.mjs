@@ -87,6 +87,26 @@ test("browser releases are self-contained, activate atomically and keep older as
   assert.ok(initial.decorationPacks.length > 0 && typeof initial.selectDecorationRules === "function");
   assert.equal(typeof initial.mountDecorationCalendar, "function");
   assert.equal(typeof initial.supportsReducedMotion, "function");
+  assert.equal(typeof initial.selectDisplayEffects, "function");
+  assert.equal(typeof initial.normalizeManualDecorationItems, "function");
+  assert.equal(typeof initial.mountDecorationStage, "function");
+
+  const manualHost = page.window.document.createElement("div");
+  page.window.document.body.append(manualHost);
+  const manualIds = initial.selectDisplayEffects({
+    scheduleEnabled: false, manualEnabled: true,
+    manualItems: initial.normalizeManualDecorationItems([{ id: "m1", effect: "winter-village" }]),
+  }, new Set(["winter-village"]));
+  assert.deepEqual(manualIds, ["winter-village"]);
+  const manualStage = initial.mountDecorationStage(manualHost, { effects: manualIds, reducedMotion: true });
+  try {
+    const manualImg = manualHost.querySelector(".decoration-illustration");
+    assert.match(new URL(manualImg.src).pathname, released("winter-village", "winter-village\\.png"));
+    await access(fileURLToPath(new URL(manualImg.src)));
+  } finally {
+    manualStage.destroy();
+    manualHost.remove();
+  }
 
   assert.equal(await publishBrowser(site, next), "27.0.2");
   assert.equal((await current()).version, "27.0.2");
