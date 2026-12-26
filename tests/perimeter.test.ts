@@ -239,3 +239,30 @@ void test("融合规则按宿主结构实际匹配：节气或节日装饰正在
     assert.equal(receded(effect("festival", state) + effect("solar") + plates("solar"), solarRule, "solar"), false);
   }
 });
+
+void test("冬季与圣诞共享一层渐隐松枝纹理，全部暂停后隐藏，隔离帧可交给外层统一绘制", () => {
+  const [pattern] = layer.filter(rule => rule.selector.endsWith("::before") && rule.decls.has("background"));
+  const selector = pattern.selector.replace(/::before$/, "");
+  const image = pattern.decls.get("background")!.match(/base64,([A-Za-z0-9+/=]+)/);
+  assert.ok(image);
+  assert.equal(Buffer.from(image[1], "base64").toString("utf8"),
+    read("../packs/decoration.seasonal/assets/season/winter/snowfall-evergreen.svg"));
+  assert.match(pattern.decls.get("mask-image")!, /transparent .*black 100%/);
+  const { window } = new JSDOM('<main class="fuyao-perimeter-stage"><div data-frame-effect="snowfall"></div><div data-frame-effect="winter-village"></div></main>');
+  const stage = window.document.querySelector("main")!;
+  const [snow, village] = stage.children;
+  assert.equal(window.document.querySelectorAll(selector).length, 1);
+  snow.toggleAttribute("data-paused", true);
+  assert.ok(stage.matches(selector));
+  village.toggleAttribute("data-paused", true);
+  assert.ok(!stage.matches(selector));
+  snow.toggleAttribute("data-paused", false);
+  assert.ok(stage.matches(selector));
+  window.document.documentElement.setAttribute("data-no-winter-pattern", "");
+  assert.ok(!stage.matches(selector));
+  stage.className = "fuyao-winter-pattern";
+  assert.ok(stage.matches(selector));
+  snow.setAttribute("data-frame-effect", "spring-blossoms");
+  assert.ok(!stage.matches(selector));
+  window.close();
+});

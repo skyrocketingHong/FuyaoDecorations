@@ -1,12 +1,30 @@
 /* The perimeter frames of every effect in a module container share one stage directly below the
-   decoration layers (z-index 40). Inside it a frame takes the z-index of its tier. The host only
-   places the container above its own top layer; layer.css dims the stage like a layer and blends
-   the frames of the tiers that share the container. */
+   decoration layers (z-index 40). Inside it a frame takes the z-index of its tier. In split mode
+   the stage shares the background host with corner artwork. layer.css blends its tiers. */
 .fuyao-perimeter-stage {
   position: fixed;
   inset: 0;
   z-index: 39;
   pointer-events: none;
+}
+/* One continuous backdrop even when both Christmas and winter match. Isolated frame hosts
+   can paint the same pattern once outside their individual perimeter documents. */
+:is(.fuyao-winter-pattern, :root:not([data-no-winter-pattern]) .fuyao-perimeter-stage):has(
+  > :is([data-frame-effect="snowfall"], [data-frame-effect="winter-village"]):not([data-paused], [hidden])
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("../packs/decoration.seasonal/assets/season/winter/snowfall-evergreen.svg") center bottom repeat;
+  background-size: clamp(256px, 30vw, 352px) auto;
+  mask-image: linear-gradient(to bottom, transparent 24%, rgb(0 0 0 / 24%) 54%, black 100%);
+  opacity: var(--fuyao-winter-opacity, .22);
+}
+/* A host drawing outside the built-in stage needs its 60% opacity factored in. */
+.fuyao-winter-pattern { --fuyao-winter-opacity: .132; }
+@media (forced-colors: active) {
+  .fuyao-winter-pattern::before { display: none; }
 }
 .fuyao-perimeter-frame {
   --fuyao-frame-phase: 0s;
