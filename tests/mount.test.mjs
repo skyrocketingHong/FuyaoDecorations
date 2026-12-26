@@ -479,3 +479,35 @@ test("transparent PNG decorations wire layered motion plates while preserving SV
     dom.window.close();
   }
 });
+
+test("backgroundHost separates artwork from motion without breaking the shared corner and pause state", () => {
+  const { dom, host } = hostOf("<aside></aside><main></main>");
+  const backgroundHost = dom.window.document.querySelector("aside");
+  const options = { backgroundHost };
+  const snow = mountDecoration(host, "snowfall", options);
+  const pond = mountDecoration(host, "summer-pond", options);
+  const winter = mountDecoration(host, "winter-village", options);
+  const santa = mountDecoration(host, "santa-flight", options);
+  const fireworks = mountDecoration(host, "fireworks", { ...options, reducedMotion: true });
+  try {
+    assert.ok(host.querySelector(".platform-snow-crystal"));
+    assert.ok(host.querySelector(".santa-flight"));
+    assert.ok(host.querySelector('[data-fuyao-effect="fireworks"][data-decoration-corner="top-right"]'));
+    assert.equal(host.querySelector(".fuyao-perimeter-stage, .pond-bank"), null);
+    assert.ok(backgroundHost.querySelector(".pond-bank"));
+    assert.ok(backgroundHost.querySelector('[data-decoration-corner="bottom-right"] .holiday-scene'));
+    assert.deepEqual(framesOf(backgroundHost), ["snowfall", "summer-pond", "winter-village"]);
+    assert.equal(backgroundHost.querySelector(".platform-snowfield, .santa-flight"), null);
+    snow.setPaused(true);
+    assert.ok(host.querySelector('[data-fuyao-effect="snowfall"][data-paused]'));
+    assert.equal(frameOf(backgroundHost, "snowfall").hasAttribute("data-paused"), true);
+    assert.equal(frameOf(backgroundHost, "summer-pond").hasAttribute("data-paused"), false);
+    const otherDoc = host.ownerDocument.implementation.createHTMLDocument();
+    assert.throws(() => mountDecoration(host, "snowfall", { backgroundHost: otherDoc.body }), /share a document/);
+    assert.equal(otherDoc.body.childElementCount, 0);
+  } finally {
+    for (const handle of [snow, winter, pond, santa, fireworks]) handle.destroy();
+    dom.window.close();
+  }
+  assert.equal(backgroundHost.childElementCount + host.childElementCount, 0);
+});

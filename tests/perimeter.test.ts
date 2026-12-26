@@ -189,7 +189,7 @@ void test("微风动效只在允许动态时开启，各块时长与变形各自
 
 void test("同一祖先下出现节气或节日装饰时季节周界退居，节气与节日重合时节气周界淡化并错相", () => {
   const blend = (tier: string, host: string) => layer.find(rule =>
-    rule.selector.startsWith(`:has(> .fuyao-decoration${host}:not([hidden], [data-paused]))`) &&
+    rule.selector.startsWith(`:has(> :is(.fuyao-decoration, .fuyao-decoration-tier)${host}:not([hidden], [data-paused]))`) &&
     rule.selector.endsWith(` .fuyao-perimeter-frame[data-frame-tier="${tier}"]`));
   const season = blend("season", ':is([data-frame-tier="solar"], [data-frame-tier="festival"])');
   assert.ok(season);
@@ -218,7 +218,7 @@ void test("并入 style.css 的周界样式与单独导出的是同一份，位�
 
 void test("融合规则按宿主结构实际匹配：节气或节日装饰正在显示时季节周界才退居，节日显示时节气周界才淡化", () => {
   // One module container holds the layers and the stage of every effect, as the README asks hosts to do.
-  const blend = layer.filter(rule => rule.selector.startsWith(":has(> .fuyao-decoration")).map(rule => rule.selector);
+  const blend = layer.filter(rule => rule.selector.startsWith(":has(> :is(.fuyao-decoration, .fuyao-decoration-tier)")).map(rule => rule.selector);
   assert.equal(blend.length, 2);
   const [seasonRule, solarRule] = blend;
   const effect = (tier: string, state = "") => `<div class="fuyao-decoration" data-frame-tier="${tier}"${state}></div>`;

@@ -18,6 +18,8 @@ export interface DecorationHandle {
 }
 
 export interface MountOptions {
+  /** Optional same-document container for perimeter plates, corner artwork and the pond shore. */
+  backgroundHost?: HTMLElement;
   paused?: boolean;
   /** Override the system preference for a host that already observes it. */
   reducedMotion?: boolean;
@@ -126,8 +128,19 @@ function illustration(
   return scene;
 }
 
+function backgroundOf(host: HTMLElement, background = host) {
+  if (host.ownerDocument !== background.ownerDocument) {
+    throw new TypeError("Decoration hosts must share a document");
+  }
+  return background;
+}
+
 /** Append one non-interactive layer. Corner scenes share the document's available corners. */
 export function mountDecoration(host: HTMLElement, id: string, options: MountOptions = {}): DecorationHandle {
+  return mountLayer(host, backgroundOf(host, options.backgroundHost), id, options).handle;
+}
+
+function mountLayer(host: HTMLElement, background: HTMLElement, id: string, options: MountOptions) {
   if (!hasDecoration(id)) throw new RangeError(`Unknown decoration: ${id}`);
   const doc = host.ownerDocument;
   const view = doc.defaultView;
@@ -139,8 +152,18 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
   layer.dataset.frameTier = frameTier(id);
   layer.setAttribute("aria-hidden", "true");
   layer.inert = true;
-  host.append(layer);
   const preferred = preferredDecorationCorner(id);
+  // Fireworks share the corner allocator but the live canvas floats above the application.
+  const parent = (preferred && id !== "fireworks") || id === "summer-pond" ? background : host;
+  parent.append(layer);
+  // A foreground festival can soften background frames without duplicating its artwork.
+  const tierMarker = parent !== background && layer.dataset.frameTier === "festival"
+    ? doc.createElement("template") : undefined;
+  if (tierMarker) {
+    tierMarker.className = "fuyao-decoration-tier";
+    tierMarker.dataset.frameTier = layer.dataset.frameTier;
+    background.append(tierMarker);
+  }
   const scene = preferred ? doc.createElement("div") : layer;
   if (preferred) {
     scene.className = "fuyao-corner-scene";
@@ -155,6 +178,7 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
   function display() {
     const hidden = paused || doc.hidden || waitingForCorner;
     layer.toggleAttribute("data-paused", hidden);
+    tierMarker?.toggleAttribute("data-paused", hidden || layer.hidden);
     frame?.toggleAttribute("data-paused", hidden);
     motion?.setPaused(hidden);
   }
@@ -170,10 +194,11 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
     if (layer.hidden) {
       if (frame) unmountPerimeterFrame(frame);
       frame = undefined;
+      display();
       return;
     }
     const frameLayers = options.assetUrl ? undefined : artworkFrameLayers(id);
-    if (frameLayers && !frame) frame = mountPerimeterFrame(host, id, frameLayers, frameTier(id));
+    if (frameLayers && !frame) frame = mountPerimeterFrame(background, id, frameLayers, frameTier(id));
     frame?.toggleAttribute("data-reduced", reduced);
     // Under reduced motion an effect that is motion only keeps its plates and nothing else.
     if (!reduced || !isMotionOnly(id)) {
@@ -218,7 +243,7 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
   if (options.reducedMotion === undefined) media?.addEventListener("change", render);
   forced?.addEventListener("change", render);
   doc.addEventListener("visibilitychange", display);
-  return {
+  const handle: DecorationHandle = {
     setPaused(value) { paused = value; display(); },
     setPriority(value) {
       if (priority === value) return;
@@ -233,13 +258,17 @@ export function mountDecoration(host: HTMLElement, id: string, options: MountOpt
       motion = undefined;
       if (frame) unmountPerimeterFrame(frame);
       frame = undefined;
+      tierMarker?.remove();
       layer.remove();
       cornerRegistration?.release();
     },
   };
+  return { handle, layer };
 }
 
 export interface DecorationStageOptions {
+  /** Shared by every effect for the lifetime of this stage. Defaults to the foreground host. */
+  backgroundHost?: HTMLElement;
   effects?: readonly string[];
   paused?: boolean;
   reducedMotion?: boolean;
@@ -286,13 +315,13 @@ function reorderSubset(parent: HTMLElement, ordered: readonly HTMLElement[]) {
 }
 
 /**
- * Mount many effects into one shared container so perimeter blending and tiers apply across all of
- * them. `effects` is ordered by priority (index 0 highest): layers and same-tier frames follow that
+ * All effects share one perimeter stage, optionally behind the host's content.
+ * `effects` is ordered by priority (index 0 highest): layers and same-tier frames follow that
  * order and earlier entries claim free corners first. Surviving effects keep their nodes and handles.
  */
 export function mountDecorationStage(host: HTMLElement, options: DecorationStageOptions = {}): DecorationStageHandle {
-  interface Entry { handle: DecorationHandle; layer: HTMLElement }
-  const entries = new Map<string, Entry>();
+  const background = backgroundOf(host, options.backgroundHost);
+  const entries = new Map<string, ReturnType<typeof mountLayer>>();
   let paused = options.paused ?? false;
   let reducedMotion = options.reducedMotion;
   let destroyed = false;
@@ -301,16 +330,7 @@ export function mountDecorationStage(host: HTMLElement, options: DecorationStage
     for (let index = 0; index < ids.length; index += 1) {
       const id = ids[index];
       if (entries.has(id)) continue;
-      const before = new Set(host.children);
-      const handle = mountDecoration(host, id, { paused, reducedMotion, priority: index });
-      const layer = Array.from(host.children).find(
-        (node): node is HTMLElement => !before.has(node) && node.classList.contains("fuyao-decoration"),
-      );
-      if (!layer) {
-        handle.destroy();
-        continue;
-      }
-      entries.set(id, { handle, layer });
+      entries.set(id, mountLayer(host, background, id, { paused, reducedMotion, priority: index }));
     }
   }
 
@@ -363,14 +383,16 @@ export function mountDecorationStage(host: HTMLElement, options: DecorationStage
       entries.get(ids[index])?.handle.setPriority?.(index);
     }
     const orderedLayers = ids.flatMap(id => entries.get(id)?.layer ?? []);
-    reorderSubset(host, orderedLayers);
-    const stage = Array.from(host.children).find(
+    for (const parent of new Set([host, background])) {
+      reorderSubset(parent, orderedLayers.filter(layer => layer.parentElement === parent));
+    }
+    const stage = Array.from(background.children).find(
       (node): node is HTMLElement => node.classList.contains("fuyao-perimeter-stage"),
     ) ?? null;
     if (stage) {
-      const children = Array.from(host.children);
+      const children = Array.from(background.children);
       const stageIndex = children.indexOf(stage);
-      if (children.slice(stageIndex + 1).some(node => node.classList.contains("fuyao-decoration"))) host.append(stage);
+      if (children.slice(stageIndex + 1).some(node => node.classList.contains("fuyao-decoration"))) background.append(stage);
     }
     orderFrames(stage, ids);
   }

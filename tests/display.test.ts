@@ -121,7 +121,7 @@ void test("排班与普通展示挂入同一容器，共享一个周界舞台且
   const style = readFileSync(new URL("../dist/style.css", import.meta.url), "utf8");
   const blendSelectors: string[] = [];
   parse(style).walkRules(rule => {
-    if (rule.selector.startsWith(":has(> .fuyao-decoration")) blendSelectors.push(rule.selector);
+    if (rule.selector.startsWith(":has(> :is(.fuyao-decoration, .fuyao-decoration-tier)")) blendSelectors.push(rule.selector);
   });
   assert.equal(blendSelectors.length, 2);
   try {
@@ -298,4 +298,43 @@ void test("mountDecoration 的 priority/setPriority 保持既有分配，舞台�
   } finally {
     dom.window.close();
   }
+});
+
+void test("分层重排保留两层的存活节点、同级边饰顺序和前景节日的融合状态", () => {
+  const { dom, host } = domPage("<aside></aside><main></main>");
+  const backgroundHost = dom.window.document.querySelector("aside")!;
+  const effects = ["snowfall", "solar-dongzhi", "santa-flight", "spring-blossoms", "summer-pond"];
+  const stage = mountDecorationStage(host, { effects, backgroundHost });
+  try {
+    const solar = layerOf(backgroundHost, "solar-dongzhi")!;
+    const snow = layerOf(host, "snowfall")!.querySelector(".platform-snow-crystal");
+    const frame = frameOf(backgroundHost, "solar-dongzhi")!;
+    let blend = "";
+    parse(readFileSync(new URL("../dist/style.css", import.meta.url), "utf8")).walkRules(rule => {
+      if (rule.selector.startsWith(":has(") && rule.selector.endsWith('.fuyao-perimeter-frame[data-frame-tier="solar"]')) {
+        blend = rule.selector;
+      }
+    });
+    assert.ok(snow);
+    assert.ok(frame.matches(blend));
+    assert.deepEqual(layerIds(host), ["snowfall", "santa-flight", "spring-blossoms"]);
+    assert.deepEqual(layerIds(backgroundHost), ["solar-dongzhi", "summer-pond"]);
+    assert.deepEqual(frameIds(host), []);
+    stage.update({ effects: [...effects].reverse(), paused: true });
+    assert.ok(frame.hasAttribute("data-paused"));
+    assert.ok(!frame.matches(blend));
+    assert.deepEqual(layerIds(host), ["spring-blossoms", "santa-flight", "snowfall"]);
+    assert.deepEqual(layerIds(backgroundHost), ["summer-pond", "solar-dongzhi"]);
+    assert.deepEqual(frameIds(backgroundHost).filter(id => id !== "solar-dongzhi"), ["summer-pond", "spring-blossoms", "snowfall"]);
+    stage.update({ effects: ["solar-dongzhi", "snowfall"], paused: false });
+    assert.equal(layerOf(backgroundHost, "solar-dongzhi"), solar);
+    assert.equal(layerOf(host, "snowfall")!.querySelector(".platform-snow-crystal"), snow);
+    assert.equal(frameOf(backgroundHost, "solar-dongzhi"), frame);
+    assert.ok(!frame.matches(blend));
+    assert.equal(backgroundHost.querySelector(".fuyao-decoration-tier"), null);
+  } finally {
+    stage.destroy();
+    dom.window.close();
+  }
+  assert.equal(host.childElementCount + backgroundHost.childElementCount, 0);
 });
