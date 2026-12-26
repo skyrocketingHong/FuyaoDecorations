@@ -45,6 +45,13 @@ void test("按视口控制雪场密度，组合细腻雪尘与三种六向冰晶
 void test("反复落雪形成多频自然起伏雪沿，同步更新描边轮廓且边角略厚", t => {
   t.mock.method(Math, "random", () => 0.5);
   const { window } = new JSDOM("", { pretendToBeVisual: true });
+  let pending: FrameRequestCallback | undefined;
+  window.requestAnimationFrame = callback => {
+    assert.equal(pending, undefined);
+    pending = callback;
+    return 1;
+  };
+  window.cancelAnimationFrame = () => { pending = undefined; };
   const doc = window.document;
   const field = doc.createElement("div");
   Object.defineProperties(field, { clientWidth: { value: 560 }, clientHeight: { value: 400 } });
@@ -78,9 +85,14 @@ void test("反复落雪形成多频自然起伏雪沿，同步更新描边轮廓
     for (let i = 0; i < 160; i++) {
       for (const flake of flakes) flake.dispatchEvent(new window.Event("animationiteration", { bubbles: true }));
     }
+    assert.equal(ridge.getAttribute("d"), initialPath);
+    assert.ok(pending);
+    pending(1);
+    pending = undefined;
     const path = ridge.getAttribute("d")!;
     const crestPath = crest.getAttribute("d")!;
     assert.match(crestPath, /^M0 [\d.]+ Q/);
+    assert.equal(path, `M0 28 V${crestPath.slice(3)} V28 Z`);
     assert.equal(crestPath.includes("Z"), false);
     const points = Array.from(path.matchAll(/Q([\d.]+) ([\d.]+)/g), ([, x, y]) => [Number(x), Number(y)]);
     const middle = Math.max(...points.filter(([x]) => x > 140 && x < 220).map(([, y]) => snowbankHeight - y));
@@ -89,8 +101,12 @@ void test("反复落雪形成多频自然起伏雪沿，同步更新描边轮廓
     assert.ok(edge > initialEdge + 1.2 && edge < 16.5, `edge=${edge}, initialEdge=${initialEdge}`);
     // 未落雪区域保持初始薄雪沿不变
     assert.ok(points.every(([x, y], index) => x < 42 || (x > 140 && x < 220) || Math.abs(y - initialPoints[index][1]) < 0.01));
+    flakes[0].style.left = "98%";
+    flakes[0].dispatchEvent(new window.Event("animationiteration", { bubbles: true }));
+    assert.ok(pending);
   } finally {
     motion.stop();
+    assert.equal(pending, undefined);
     window.close();
   }
 });
@@ -167,8 +183,12 @@ function parseY(transform: unknown) {
 
 void test("雪花仅响应空白处鼠标拖动；触底部分低弹渐隐、其余直接融入积雪", t => {
   const rand = t.mock.method(Math, "random", () => 0.2);
+  let pending: FrameRequestCallback | undefined;
+  let reads = 0;
   const view = Object.assign(new Events(), {
     Element: Particle, getComputedStyle: () => ({ transform: "" }),
+    requestAnimationFrame(callback: FrameRequestCallback) { pending = callback; return 1; },
+    cancelAnimationFrame() { pending = undefined; },
     DOMMatrixReadOnly: class { a = 1; b = 0; e = 50; f = 40; },
   });
   const doc = Object.assign(new Events(), { defaultView: view });
@@ -178,7 +198,8 @@ void test("雪花仅响应空白处鼠标拖动；触底部分低弹渐隐、其
     toggleAttribute(name: string, force?: boolean) { if (force === false) attrs.delete(name); else attrs.add(name); },
     hasAttribute(name: string) { return attrs.has(name); },
     style: { setProperty() {} },
-    ownerDocument: doc, clientWidth: 1280, clientHeight: 720, querySelectorAll: () => [particle],
+    ownerDocument: doc, get clientWidth() { reads++; return 1280; }, get clientHeight() { reads++; return 720; },
+    querySelectorAll: () => [particle],
   };
   let bank = "";
   const ridge = { setAttribute(_: string, value: string) { bank = value; } };
@@ -201,7 +222,12 @@ void test("雪花仅响应空白处鼠标拖动；触底部分低弹渐隐、其
     assert.equal(released.delay, 0);
     assert.ok(Math.abs(released.duration - 9600 * remaining / (720 * 1.3)) < .1);
     // 命中弹跳分支（random=0.2 < 0.38）：低高度快速抛物线弹起并在弧线中渐隐
+    const initial = bank;
     particle.animations[1].onfinish!();
+    assert.ok(pending);
+    pending(1);
+    pending = undefined;
+    assert.notEqual(bank, initial);
     assert.match(bank, /^M0 28 V/);
     const bounce = particle.animations[2];
     assert.equal(bounce.frames[0].transform, particle.animations[1].frames.at(-1)?.transform);
@@ -224,7 +250,9 @@ void test("雪花仅响应空白处鼠标拖动；触底部分低弹渐隐、其
     const settleStartY = parseY(directSettle.frames[0].transform);
     assert.ok(directSettle.frames.every(frame => parseY(frame.transform) >= settleStartY - 0.01));
     assert.equal(directSettle.frames.at(-1)?.opacity, 0);
+    assert.equal(reads, 2, "all falls and landings reuse the measured surface");
   } finally { stop(); }
+  assert.equal(pending, undefined);
   assert.equal(particle.animations[4].cancelled, true);
   assert.equal(particle.animations[4].onfinish, null);
   assert.equal(doc.listeners.size + view.listeners.size, 0);

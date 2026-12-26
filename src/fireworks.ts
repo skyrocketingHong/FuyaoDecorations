@@ -113,8 +113,15 @@ export function startFireworks(canvas: HTMLCanvasElement) {
   let elapsed = 0;
   let index = 0;
   let shell = launch(index);
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  let padding = 0;
 
   function line(x1: number, y1: number, x2: number, y2: number, color: string, alpha: number, thickness: number) {
+    // Every glow is centered on a line endpoint, including the comet and the last embers.
+    left = Math.min(left, x1, x2);
+    top = Math.min(top, y1, y2);
+    right = Math.max(right, x1, x2);
+    bottom = Math.max(bottom, y1, y2);
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = color;
     ctx.lineWidth = thickness;
@@ -125,7 +132,11 @@ export function startFireworks(canvas: HTMLCanvasElement) {
   }
 
   function paint() {
-    ctx.clearRect(0, 0, w, h);
+    if (left <= right) {
+      ctx.clearRect(left - padding, top - padding, right - left + padding * 2, bottom - top + padding * 2);
+      left = top = Infinity;
+      right = bottom = -Infinity;
+    }
     if (elapsed > launchEvery) {
       elapsed -= launchEvery;
       shell = launch(++index);
@@ -209,6 +220,8 @@ export function startFireworks(canvas: HTMLCanvasElement) {
     const ratio = Math.min(2, view.devicePixelRatio || 1);
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
+    // Cover the widest glow (9.4px) and round cap (9px), plus two device pixels for antialiasing.
+    padding = 5 + 2 / ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.lineCap = "round";
     sync();

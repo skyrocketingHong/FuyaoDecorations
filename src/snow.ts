@@ -160,26 +160,13 @@ function makeBankCapacities(segments: number, seed: number) {
   });
 }
 
-function snowbankCurves(levels: readonly number[]) {
+function snowbankSegment(levels: readonly number[], i: number) {
   const end = levels.length - 1;
   const step = 360 / end;
-  const startY = (snowbankHeight - levels[0]).toFixed(2);
-  let curves = "";
-  for (let i = 0; i < end; i++) {
-    const y = snowbankHeight - levels[i], nextY = snowbankHeight - levels[i + 1];
-    curves += ` Q${(i * step).toFixed(2)} ${y.toFixed(2)} ${((i + .5) * step).toFixed(2)} ${((y + nextY) / 2).toFixed(2)}`;
-  }
-  const finalY = (snowbankHeight - levels[end]).toFixed(2);
-  curves += ` Q360 ${finalY} 360 ${finalY}`;
-  return { startY, curves };
-}
-
-function snowbankPaths(levels: readonly number[]) {
-  const { startY, curves } = snowbankCurves(levels);
-  return {
-    fill: `M0 ${snowbankHeight} V${startY}${curves} V${snowbankHeight} Z`,
-    crest: `M0 ${startY}${curves}`,
-  };
+  const y = snowbankHeight - levels[i];
+  if (i === end) return ` Q360 ${y.toFixed(2)} 360 ${y.toFixed(2)}`;
+  const nextY = snowbankHeight - levels[i + 1];
+  return ` Q${(i * step).toFixed(2)} ${y.toFixed(2)} ${((i + .5) * step).toFixed(2)} ${((y + nextY) / 2).toFixed(2)}`;
 }
 
 export type SnowPointer = { clientX: number; clientY: number; pointerId: number };
@@ -225,28 +212,49 @@ export function startSnowfall(
   // Start with a delicate natural powdery snow drift (~78% of mature height) so the organic ridge reads immediately,
   // while falling snowflakes continue building subtle bumps up to capacity.
   let levels = capacities.map(cap => cap * .78);
+  let curves = levels.map((_, i) => snowbankSegment(levels, i));
+  let bankFrame: number | undefined;
   const paintBank = () => {
-    const { fill, crest: crestPath } = snowbankPaths(levels);
-    ridge.setAttribute("d", fill);
-    if (crest) crest.setAttribute("d", crestPath);
+    bankFrame = undefined;
+    const path = (snowbankHeight - levels[0]).toFixed(2) + curves.join("");
+    ridge.setAttribute("d", `M0 ${snowbankHeight} V${path} V${snowbankHeight} Z`);
+    if (crest) crest.setAttribute("d", `M0 ${path}`);
+  };
+  const cancelBankFrame = () => {
+    if (bankFrame !== undefined) view.cancelAnimationFrame(bankFrame);
+    bankFrame = undefined;
   };
   paintBank();
   layer.toggleAttribute("data-snow-accumulated", true);
 
   let paused = false;
-  const bankIndex = (x: number) =>
-    Math.max(0, Math.min(bankSegments - 1, Math.round(x / Math.max(1, layer.clientWidth) * (bankSegments - 1))));
+  const bankIndex = (x: number, width = currentWidth) =>
+    Math.max(0, Math.min(bankSegments - 1, Math.round(x / Math.max(1, width) * (bankSegments - 1))));
   const bankSurface = (index: number) => levels[index] * scale;
   const deposit = (index: number, diameter: number, factor = 1) => {
     const depth = (.55 + diameter / 26) * factor;
     const weights = [1, .72, .36, .12];
-    for (let i = Math.max(0, index - 3); i <= Math.min(levels.length - 1, index + 3); i++) {
+    const first = Math.max(0, index - 3), last = Math.min(levels.length - 1, index + 3);
+    for (let i = first; i <= last; i++) {
       const weight = weights[Math.abs(i - index)];
       levels[i] += depth * weight * (1 - levels[i] / capacities[i]);
     }
-    paintBank();
+    // A segment ends halfway to the next level. Include the one just before the deposit.
+    // Physics sees every landing immediately, while the two SVG paths share one write per frame.
+    let changed = false;
+    for (let i = Math.max(0, first - 1); i <= last; i++) {
+      const segment = snowbankSegment(levels, i);
+      if (curves[i] === segment) continue;
+      curves[i] = segment;
+      changed = true;
+    }
+    if (changed && bankFrame === undefined) bankFrame = view.requestAnimationFrame(paintBank);
   };
   const syncBank = () => {
+    if (bankFrame !== undefined && (paused || doc.hidden)) {
+      cancelBankFrame();
+      paintBank();
+    }
     layer.toggleAttribute("data-snow-paused", Boolean(paused || doc.hidden));
     for (const node of crest ? [ridge, crest] : [ridge]) {
       for (const transition of node.getAnimations?.() ?? []) {
@@ -272,6 +280,8 @@ export function startSnowfall(
     bankSegments = nextSegments;
     capacities = nextCapacities;
     levels = nextLevels;
+    cancelBankFrame();
+    curves = levels.map((_, i) => snowbankSegment(levels, i));
     paintBank();
   };
 
@@ -281,8 +291,9 @@ export function startSnowfall(
       if (paused || doc.hidden) return;
       const index = particles.indexOf(event.target as SVGSVGElement);
       if (index >= 0) {
-        const lane = parseFloat(particles[index].style.left) / 100 * layer.clientWidth;
-        const landing = bankIndex(lane + crystals[index].diameter * scale / 2);
+        const width = layer.clientWidth;
+        const lane = parseFloat(particles[index].style.left) / 100 * width;
+        const landing = bankIndex(lane + crystals[index].diameter * scale / 2, width);
         deposit(landing, crystals[index].diameter);
         particles[index].style.setProperty("--snow-depth", `${bankSurface(landing)}px`);
       }
@@ -303,6 +314,7 @@ export function startSnowfall(
     layer.addEventListener("animationiteration", onLanded);
     doc.addEventListener("visibilitychange", sync);
     return { stop() {
+      cancelBankFrame();
       delete layer.dataset.snowFallback;
       layer.removeEventListener("animationiteration", onLanded);
       doc.removeEventListener("visibilitychange", sync);
@@ -329,8 +341,8 @@ export function startSnowfall(
     const isDust = kind === "dust";
     const diameter = baseDiameter * scale;
     const bounce = baseBounce * scale;
-    const width = Math.max(1, layer.clientWidth);
-    const height = Math.max(1, layer.clientHeight);
+    const width = Math.max(1, currentWidth);
+    const height = Math.max(1, currentHeight);
     const tipFactor = isDust ? .76 : .88;
     const x = from?.x ?? random(0, Math.max(0, width - diameter));
     const angle = from?.angle ?? random(-360, 360);
@@ -353,8 +365,8 @@ export function startSnowfall(
     });
     animate(flake, keys, duration, () => {
       const endY = Math.max(startY, floor), rotation = angle + tilt;
-      const viewHeight = Math.max(1, layer.clientHeight);
-      const viewWidth = Math.max(1, layer.clientWidth);
+      const viewHeight = Math.max(1, currentHeight);
+      const viewWidth = Math.max(1, currentWidth);
       const contact = bankIndex(endX + diameter / 2);
       // A resized viewport may put the surface below the original landing point.
       if (endY + 1 < viewHeight - bankSurface(contact) - tipFactor * diameter) {
@@ -433,21 +445,24 @@ export function startSnowfall(
   };
 
   // Fade snowflakes smoothly while container dimensions change, rescale and fade back in once settled.
+  let resizeWidth = currentWidth, resizeHeight = currentHeight;
   const handleResize = () => {
     const nextW = layer.clientWidth;
     const nextH = layer.clientHeight;
     if (nextW <= 0 || nextH <= 0) return;
-    if (Math.abs(nextW - currentWidth) < 4 && Math.abs(nextH - currentHeight) < 4) return;
     currentWidth = nextW;
     currentHeight = nextH;
+    if (Math.abs(nextW - resizeWidth) < 4 && Math.abs(nextH - resizeHeight) < 4) return;
+    resizeWidth = nextW;
+    resizeHeight = nextH;
     release();
     layer.toggleAttribute("data-snow-resizing", true);
     if (resizeTimer !== undefined) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       resizeTimer = undefined;
-      scale = snowfieldScale(layer.clientWidth, layer.clientHeight);
+      scale = snowfieldScale(currentWidth, currentHeight);
       applyScale();
-      remapBank(layer.clientWidth);
+      remapBank(currentWidth);
       launchAll();
       layer.toggleAttribute("data-snow-resizing", false);
     }, 280);
@@ -523,6 +538,7 @@ export function startSnowfall(
     doc.addEventListener("pointercancel", end, { passive: true });
   }
   const stop = () => {
+    cancelBankFrame();
     if (resizeTimer !== undefined) clearTimeout(resizeTimer);
     if (resizeObserver) resizeObserver.disconnect();
     else view.removeEventListener("resize", handleResize);
