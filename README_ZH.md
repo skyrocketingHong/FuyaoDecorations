@@ -7,7 +7,7 @@
 <p align="center">不依赖前端框架的网页季节动效、节庆插画、二十四节气场景与排班月历库。</p>
 
 <p align="center">
-  <img alt="版本 27.3.0" src="https://img.shields.io/badge/version-27.3.0-blue">
+  <img alt="版本 27.4.0" src="https://img.shields.io/badge/version-27.4.0-blue">
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
   <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
 </p>
@@ -17,6 +17,7 @@ FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其�
 ## 核心特性
 
 - **40 种效果与 46 条预设**：涵盖四季景致（`spring-blossoms`、`summer-pond`、`autumn-leaves`、`snowfall`）、二十四节气和 12 个节日，配套 38 组透明底 PNG 与 SVG 插画。
+- **冬季与圣诞节**：飘雪和雪夜松舍共用从底部向上渐隐的松枝与红金星花纹理。雪花按 Home Assistant 的四段速度下落，每次用时 8 至 16 秒，触底后回弹或融入积雪。
 - **分层周界边饰**：12 种效果自带屏幕边缘装饰图，统一铺在动态图层下方。边饰按“季节在下、节气居中、节日在上”自动排序，与挂载先后无关；系统开启减少动态效果时自动保留静态边饰。
 - **自动避让的角落布局与跨路由续播**：角落插画自动共享页面四角，发生冲突时优先换到对侧并按需镜像，四角占满后自动暂停等待。在单页应用中把容器放在常驻外壳里，切换路由时飘雪、飞行等动效不会中断。
 - **本地时间排班与月历组件**：按指定时区的本地时间匹配四季、节气、公历、农历和每日时段。配套月历组件支持统计每日效果数量、合并本地生效时段、标记当前正在生效的效果，并可用方向键切换日期。
@@ -38,21 +39,31 @@ FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其�
 npm ci
 npm test
 npm run pack
-# 将 dist/fuyao-decorations-27.3.0.tgz 复制到业务项目后安装：
-npm install --save-exact ./vendor/fuyao-decorations-27.3.0.tgz
+# 将 dist/fuyao-decorations-27.4.0.tgz 复制到业务项目后安装：
+npm install --save-exact ./vendor/fuyao-decorations-27.4.0.tgz
 ```
 
 ### 2. 挂载装饰效果
 
-在页面里准备一个全屏、固定定位且不拦截点击的覆盖层容器（`position: fixed; inset: 0; z-index: <高于页面最高层>; pointer-events: none`），把所有效果都挂进这个容器里。库内部会自动安排图层顺序、四角分配和边饰层级。
+在同一文档中准备两个全屏容器。后景放在页面底色或背景图与正文之间，前景保持在界面最上方。两个容器各自建立层叠上下文，不拦截点击。示例中的层级数值可按宿主布局调整。
+
+```css
+#decoration-background, #decorations { position: fixed; inset: 0; pointer-events: none; }
+#decoration-background { z-index: 0; }
+#content { position: relative; z-index: 1; }
+#decorations { z-index: 1000; }
+```
+
+为所有效果传入同一个 `backgroundHost`，四周边饰、角落插画和荷塘岸景就会出现在正文下方。飘雪、落花、落叶、烟花与圣诞雪橇仍在前景。省略 `backgroundHost` 时沿用原来的单层容器。
 
 ```ts
 import { mountDecoration } from "fuyao-decorations";
 import "fuyao-decorations/style.css";
 
 const host = document.querySelector<HTMLElement>("#decorations")!;
-const snow = mountDecoration(host, "snowfall");
-const village = mountDecoration(host, "winter-village");
+const backgroundHost = document.querySelector<HTMLElement>("#decoration-background")!;
+const snow = mountDecoration(host, "snowfall", { backgroundHost });
+const village = mountDecoration(host, "winter-village", { backgroundHost });
 
 // 临时隐藏或冻结动画，不丢失当前进度
 snow.setPaused(true);
@@ -63,7 +74,7 @@ village.destroy();
 snow.destroy();
 ```
 
-在单页应用中，建议把 `#decorations` 放在常驻布局外壳中，按效果 ID 保留已创建的实例，切页时动效即可连续播放。
+在单页应用中，建议把两个容器都放在常驻布局外壳中，按效果 ID 保留已创建的实例，切页时动效即可连续播放。
 
 ### 3. 排班匹配与月历组件
 
@@ -92,7 +103,7 @@ const calendar = mountDecorationCalendar(document.querySelector<HTMLElement>("#c
 
 ### 4. 排班与普通展示共存
 
-使用 `fuyao-decorations/display`（包根入口 `fuyao-decorations` 和独立浏览器版 `index.js` 也导出了同样的接口）在两个独立开关下计算应展示的效果，再用 `mountDecorationStage` 把合并结果挂进同一个共享容器。本库不读写任何偏好存储，也不提供设置界面：开关状态、添加/删除/排序控件、持久化、时区选择和定时刷新全部由调用方负责。
+使用 `fuyao-decorations/display`（包根入口 `fuyao-decorations` 和独立浏览器版 `index.js` 也导出了同样的接口）在两个独立开关下计算应展示的效果，再用 `mountDecorationStage` 渲染合并结果。本库不读写任何偏好存储，也不提供设置界面：开关状态、添加/删除/排序控件、持久化、时区选择和定时刷新全部由调用方负责。
 
 ```ts
 import { mountDecorationStage } from "fuyao-decorations";
@@ -115,6 +126,7 @@ const availableEffects = new Set(decorationPacks.flatMap(pack => pack.effects.ma
 
 const host = document.querySelector<HTMLElement>("#decorations")!;
 const stage = mountDecorationStage(host, {
+  backgroundHost: document.querySelector<HTMLElement>("#decoration-background")!,
   reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 });
 
@@ -137,7 +149,7 @@ syncDecorations();
 - **两个开关互不影响**：`scheduleEnabled` 默认 `true`，`manualEnabled` 默认 `false`。`scheduleEnabled` 设为 `false` 后即使规则命中也不显示任何排班装饰；`manualEnabled` 设为 `false` 后普通展示列表不生效。两者都为 `false` 时 `selectDisplayEffects` 返回 `[]`。
 - **普通展示列表与优先级**：`normalizeManualDecorationItems` 校验列表项 `id` 和 `effect` 的格式，按 `id` 和 `effect` 分别去重（保留首次出现即优先级最高的那一项），单条 `enabled` 缺省归一为 `true`，并保留格式合法但当前未安装包的效果 ID（便于设置页显示不可用项）。`selectDisplayEffects` 再按 `availableEffects` 和 `item.enabled !== false` 过滤实际可展示的效果。
 - **共存合并顺序**：两个开关同时打开时，普通展示条目按给定优先级在前，排班当前命中的效果（沿用 `selectDecorationRules` 顺序，遵循规则 `enabled`、`dateRange` 和 `now`）追加在后。同一效果同时被两边选中只展示一次。传入 `now`（如宿主按时区换算好的本地 `PlainDateTime`）可按指定时刻计算。
-- **共享舞台展示**：`mountDecorationStage` 把所有效果挂进同一个 `host`，排班与普通展示的周界层级和 CSS 融合规则跨来源生效。调整优先级顺序、关闭其中一个来源或增删条目时，仍在列表中的效果保留原有实例和 DOM 节点（动效不中断）。图层与同层级周界的 DOM 顺序跟随 `effects` 数组顺序（跨层级周界仍保持 `season < solar < festival`），排在前面的条目优先申请空闲角落且不抢占已就位的角落分配。`paused` 原位更新，`reducedMotion` 变化时会重建内部实例（与减动重渲染一致）。
+- **共享舞台展示**：`mountDecorationStage` 在挂载时指定前景和可选的后景容器，排班与普通展示的周界层级和 CSS 融合规则跨来源生效。调整优先级顺序、关闭其中一个来源或增删条目时，仍在列表中的效果保留原有实例和 DOM 节点（动效不中断）。图层与同层级周界的 DOM 顺序跟随 `effects` 数组顺序（跨层级周界仍保持 `season < solar < festival`），排在前面的条目优先申请空闲角落且不抢占已就位的角落分配。`paused` 原位更新，`reducedMotion` 变化时会重建内部实例（与减动重渲染一致）。
 - **自绘或 iframe 舞台**：每个效果在独立 iframe 或自有布局中渲染的宿主，可以只调用 `selectDisplayEffects` 拿到有序 ID 列表，再交给自己的布局和 `allocateDecorationCorners` 使用。单个挂载时也可直接用 `MountOptions.priority` 和 `DecorationHandle.setPriority` 控制空闲角落的竞争顺序。
 
 ## 集成与发布方式
@@ -150,7 +162,7 @@ syncDecorations();
 
 ```sh
 # 安装版本目录并原子切换 current.json
-node tools/publish-browser.mjs /path/to/decorations browser-dist/27.3.0
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.0
 
 # 回滚到 versions/ 下已有的历史版本
 node tools/publish-browser.mjs /path/to/decorations --activate 27.3.0
@@ -165,6 +177,7 @@ node tools/publish-browser.mjs /path/to/decorations --activate 27.3.0
 - 声明 `"script": true` 的效果（`snowfall`、`fireworks`）会随包生成独立帧脚本 `dist/frames/<id>.js`。
 - `fuyao-decorations/frame` 导出 `readHostMessage` 和 `interactiveTargets`，用于校验父窗口传入的 `decoration-pointer` 与 `decoration-pause` 消息。
 - `fuyao-decorations/perimeter` 与 `fuyao-decorations/perimeter.css` 导出 `mountPerimeterFrame` 及配套样式，方便隔离宿主复用一致的边饰布局。
+- 每个边饰各用一个 iframe 时，在帧内 `html` 上标记 `data-no-winter-pattern`，在共享后景容器上添加 `fuyao-winter-pattern` 类，并在直接子帧上设置 `data-frame-effect` 和暂停时的 `data-paused`。这样冬季与圣诞节只绘制一次纹理。样式内嵌 SVG，需要允许 `img-src data:`。
 
 ## 技术栈
 
