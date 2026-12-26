@@ -7,16 +7,18 @@
 <p align="center">Framework-independent seasonal effects, festival artwork, solar-term scenes, and a monthly schedule calendar for browser applications.</p>
 
 <p align="center">
-  <img alt="Version 27.4.0" src="https://img.shields.io/badge/version-27.4.0-blue">
+  <img alt="Version 27.4.1" src="https://img.shields.io/badge/version-27.4.1-blue">
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
   <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
 </p>
 
-FuyaoDecorations is a browser decoration library built on standard DOM APIs, with no React, Svelte, or other UI framework runtime dependency. It bundles 40 effects, 46 schedule presets, and 38 illustrations covering the four seasons, 24 solar terms, and 12 festivals, along with schedule matching and an interactive month calendar widget.
+FuyaoDecorations is a browser decoration library built on standard DOM APIs, with no React, Svelte, or other UI framework runtime dependency. It bundles 40 effects, 48 schedule presets, and 38 illustrations covering the four seasons, 24 solar terms, and annual holidays, along with schedule matching and an interactive month calendar widget.
 
 ## Features
 
-- **40 built-in effects and 46 presets**: Covers 4 seasonal scenes (`spring-blossoms`, `summer-pond`, `autumn-leaves`, `snowfall`), 24 solar terms, and 12 festivals, paired with 38 transparent PNG and SVG illustrations.
+- **40 built-in effects and 48 presets**: Covers 4 seasonal scenes (`spring-blossoms`, `summer-pond`, `autumn-leaves`, `snowfall`), 24 solar terms, and annual holidays, paired with 38 transparent PNG and SVG illustrations.
+- **Holiday schedules** use local time. Snowfall is the only season-long winter rule. The village, sleigh and snow start at 18:00 on December 24 and continue through Christmas Day. Fireworks start at 18:00 on December 31 and continue through New Year’s Day. Lunar New Year’s Eve and Spring Festival retain their own fireworks. The daily evening fireworks preset has been removed.
+- **Overlapping effects and mourning**. Seasons, solar terms and festivals can appear together, with softer seasonal and solar-term borders when all three coincide. Monochrome mourning is scheduled for December 13. When active from either source it suspends every other decoration. The calendar shows scheduled intervals with mourning time removed from other effects.
 - **Winter and Christmas** share a single pattern of evergreen sprigs and red and gold stars that fades toward the top. Snowflakes follow Home Assistant’s four-stage timing over 8 to 16 seconds, then bounce or melt on the snowbank.
 - **Perimeter frames with tier stacking**: 12 effects ship edge frame artwork that mounts beneath active motion layers. Frames automatically stack by tier (seasons below solar terms, festivals on top) regardless of mount order, and switch to a still frame when reduced motion is enabled.
 - **Shared corner layout and cross-route continuity**: Corner scenes share the four viewport corners automatically—avoiding collisions, mirroring artwork when moved to the opposite side, and pausing cleanly when all corners are full. Keeping the hosts mounted in an SPA lets snowfall, animations, and scenes run uninterrupted across routes.
@@ -39,8 +41,8 @@ Build, test, and package locally, then install the generated npm tarball in your
 npm ci
 npm test
 npm run pack
-# Copy dist/fuyao-decorations-27.4.0.tgz to your application, then install it:
-npm install --save-exact ./vendor/fuyao-decorations-27.4.0.tgz
+# Copy dist/fuyao-decorations-27.4.1.tgz to your application, then install it:
+npm install --save-exact ./vendor/fuyao-decorations-27.4.1.tgz
 ```
 
 ### 2. Mount decorations
@@ -148,7 +150,7 @@ syncDecorations();
 
 - **Switches**: `scheduleEnabled` defaults to `true` and `manualEnabled` defaults to `false`. Setting `scheduleEnabled` to `false` removes all schedule effects even when rules match; setting `manualEnabled` to `false` hides manual items. With both `false`, `selectDisplayEffects` returns `[]`.
 - **Manual list and priority**: `normalizeManualDecorationItems` validates item `id` and `effect` formats, deduplicates `id` and `effect` (keeping the first, highest-priority occurrence), defaults per-item `enabled` to `true`, and keeps well-formed effect IDs from packs not currently installed. `selectDisplayEffects` filters manual items by `availableEffects` and `item.enabled !== false`.
-- **Coexistence order**: When both switches are on, manual items come first in their given priority order, followed by active schedule effects (in `selectDecorationRules` order, honoring rule `enabled`, `dateRange`, and `now`) that are not already listed. Each effect ID appears once, even when selected by both sources. Pass `now` to evaluate against a specific local `PlainDateTime` (for example in a host's chosen time zone).
+- **Coexistence order**: Outside mourning intervals, when both switches are on, manual items come first in their given priority order, followed by active schedule effects (in `selectDecorationRules` order, honoring rule `enabled`, `dateRange`, and `now`) that are not already listed. Each effect ID appears once, even when selected by both sources. Pass `now` to evaluate against a specific local `PlainDateTime` (for example in a host's chosen time zone).
 - **Shared-stage rendering**: `mountDecorationStage` uses the same foreground and optional background hosts for every effect so perimeter tiers and CSS blending apply across both sources. Reordering priority, toggling one source off, or adding/deleting items keeps existing handles and DOM nodes for effects that remain in the list. Layers and same-tier perimeter frames follow the `effects` array order (cross-tier perimeter order stays `season < solar < festival`), and earlier entries claim free corners before later ones without displacing settled corner assignments. `paused` and `reducedMotion` update in place (changing `reducedMotion` remounts handles).
 - **Custom or iframe stages**: Hosts that render each effect in its own iframe or custom layout can call `selectDisplayEffects` alone and feed the ordered IDs to their own layout and `allocateDecorationCorners`. For single-effect mounts, `MountOptions.priority` and `DecorationHandle.setPriority` control free-corner competition order directly.
 
@@ -162,10 +164,10 @@ Publish or roll back releases with `tools/publish-browser.mjs`:
 
 ```sh
 # Install a release directory and atomically switch current.json
-node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.0
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.1
 
 # Roll back to a version already installed under versions/
-node tools/publish-browser.mjs /path/to/decorations --activate 27.3.0
+node tools/publish-browser.mjs /path/to/decorations --activate 27.4.0
 ```
 
 The publisher verifies file checksums before replacing `current.json`. Serve `current.json` with `Cache-Control: no-store` and versioned files under `versions/<version>/` with immutable caching, keeping older versions available for already-open tabs and rollbacks.

@@ -7,16 +7,18 @@
 <p align="center">不依赖前端框架的网页季节动效、节庆插画、二十四节气场景与排班月历库。</p>
 
 <p align="center">
-  <img alt="版本 27.4.0" src="https://img.shields.io/badge/version-27.4.0-blue">
+  <img alt="版本 27.4.1" src="https://img.shields.io/badge/version-27.4.1-blue">
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
   <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
 </p>
 
-FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其他前端框架。内置 40 种装饰效果、46 条排班预设和 38 组插画，覆盖四季、二十四节气和常见节日，同时提供本地时间排班匹配与可交互月历组件。
+FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其他前端框架。内置 40 种装饰效果、48 条排班预设和 38 组插画，覆盖四季、二十四节气和常见节日，同时提供本地时间排班匹配与可交互月历组件。
 
 ## 核心特性
 
-- **40 种效果与 46 条预设**：涵盖四季景致（`spring-blossoms`、`summer-pond`、`autumn-leaves`、`snowfall`）、二十四节气和 12 个节日，配套 38 组透明底 PNG 与 SVG 插画。
+- **40 种效果与 48 条预设**：涵盖四季景致（`spring-blossoms`、`summer-pond`、`autumn-leaves`、`snowfall`）、二十四节气和常见节日，配套 38 组透明底 PNG 与 SVG 插画。
+- **节日排班**。冬季只排飘雪。每年 12 月 24 日 18 时起，雪夜松舍、圣诞老人飞越和飘雪持续至圣诞节结束。12 月 31 日 18 时起，跨年烟花接续元旦排班。农历除夕和春节的烟花仍按农历触发。默认排班已移除每日晚间烟花。
+- **叠加与黑白悼念**。季节、节气和节日可同时展示，三者重合时调淡季节与节气边饰，保留节日主体。12 月 13 日默认只展示黑白悼念。排班或普通展示启用的黑白悼念生效期间，其他装饰暂停，结束后按原设置恢复。月历只统计排班，按实际生效时段扣除悼念占用的时间。
 - **冬季与圣诞节**：飘雪和雪夜松舍共用从底部向上渐隐的松枝与红金星花纹理。雪花按 Home Assistant 的四段速度下落，每次用时 8 至 16 秒，触底后回弹或融入积雪。
 - **分层周界边饰**：12 种效果自带屏幕边缘装饰图，统一铺在动态图层下方。边饰按“季节在下、节气居中、节日在上”自动排序，与挂载先后无关；系统开启减少动态效果时自动保留静态边饰。
 - **自动避让的角落布局与跨路由续播**：角落插画自动共享页面四角，发生冲突时优先换到对侧并按需镜像，四角占满后自动暂停等待。在单页应用中把容器放在常驻外壳里，切换路由时飘雪、飞行等动效不会中断。
@@ -39,8 +41,8 @@ FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其�
 npm ci
 npm test
 npm run pack
-# 将 dist/fuyao-decorations-27.4.0.tgz 复制到业务项目后安装：
-npm install --save-exact ./vendor/fuyao-decorations-27.4.0.tgz
+# 将 dist/fuyao-decorations-27.4.1.tgz 复制到业务项目后安装：
+npm install --save-exact ./vendor/fuyao-decorations-27.4.1.tgz
 ```
 
 ### 2. 挂载装饰效果
@@ -148,7 +150,7 @@ syncDecorations();
 
 - **两个开关互不影响**：`scheduleEnabled` 默认 `true`，`manualEnabled` 默认 `false`。`scheduleEnabled` 设为 `false` 后即使规则命中也不显示任何排班装饰；`manualEnabled` 设为 `false` 后普通展示列表不生效。两者都为 `false` 时 `selectDisplayEffects` 返回 `[]`。
 - **普通展示列表与优先级**：`normalizeManualDecorationItems` 校验列表项 `id` 和 `effect` 的格式，按 `id` 和 `effect` 分别去重（保留首次出现即优先级最高的那一项），单条 `enabled` 缺省归一为 `true`，并保留格式合法但当前未安装包的效果 ID（便于设置页显示不可用项）。`selectDisplayEffects` 再按 `availableEffects` 和 `item.enabled !== false` 过滤实际可展示的效果。
-- **共存合并顺序**：两个开关同时打开时，普通展示条目按给定优先级在前，排班当前命中的效果（沿用 `selectDecorationRules` 顺序，遵循规则 `enabled`、`dateRange` 和 `now`）追加在后。同一效果同时被两边选中只展示一次。传入 `now`（如宿主按时区换算好的本地 `PlainDateTime`）可按指定时刻计算。
+- **共存合并顺序**：除黑白悼念独占的时段外，两个开关同时打开时，普通展示条目按给定优先级在前，排班当前命中的效果（沿用 `selectDecorationRules` 顺序，遵循规则 `enabled`、`dateRange` 和 `now`）追加在后。同一效果同时被两边选中只展示一次。传入 `now`（如宿主按时区换算好的本地 `PlainDateTime`）可按指定时刻计算。
 - **共享舞台展示**：`mountDecorationStage` 在挂载时指定前景和可选的后景容器，排班与普通展示的周界层级和 CSS 融合规则跨来源生效。调整优先级顺序、关闭其中一个来源或增删条目时，仍在列表中的效果保留原有实例和 DOM 节点（动效不中断）。图层与同层级周界的 DOM 顺序跟随 `effects` 数组顺序（跨层级周界仍保持 `season < solar < festival`），排在前面的条目优先申请空闲角落且不抢占已就位的角落分配。`paused` 原位更新，`reducedMotion` 变化时会重建内部实例（与减动重渲染一致）。
 - **自绘或 iframe 舞台**：每个效果在独立 iframe 或自有布局中渲染的宿主，可以只调用 `selectDisplayEffects` 拿到有序 ID 列表，再交给自己的布局和 `allocateDecorationCorners` 使用。单个挂载时也可直接用 `MountOptions.priority` 和 `DecorationHandle.setPriority` 控制空闲角落的竞争顺序。
 
@@ -162,10 +164,10 @@ syncDecorations();
 
 ```sh
 # 安装版本目录并原子切换 current.json
-node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.0
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.1
 
 # 回滚到 versions/ 下已有的历史版本
-node tools/publish-browser.mjs /path/to/decorations --activate 27.3.0
+node tools/publish-browser.mjs /path/to/decorations --activate 27.4.0
 ```
 
 发布脚本会先校验文件摘要，再原子替换 `current.json`。部署时请对 `current.json` 设置 `Cache-Control: no-store`，对 `versions/<版本>/` 下的静态文件开启长期不可变缓存，并保留旧版本目录以供已打开页面和回滚使用。
