@@ -1,5 +1,6 @@
 import { calendarSolarTermName, matchesCalendarInterval, normalizeCalendarInterval, type CalendarInterval } from "./calendar.js";
 import { Temporal } from "./calendar.js";
+import { memorialEffect } from "./memorial.js";
 
 export const decorationSolarTerms = [
   { id: "lichun", label: "立春" }, { id: "yushui", label: "雨水" }, { id: "jingzhe", label: "惊蛰" },
@@ -153,13 +154,15 @@ export function selectDecorationRules(rules: readonly DecorationRule[], availabl
 ): DecorationRule[] {
   const today = now.toPlainDate();
   const selected = new Set<string>();
-  return rules.filter(({ enabled, effect, dateRange, schedule }) => {
+  const matches = rules.filter(({ enabled, effect, dateRange, schedule }) => {
     if (!enabled || !availableEffects.has(effect) || selected.has(effect) ||
       (dateRange && (Temporal.PlainDate.compare(today, dateRange.start) < 0 || Temporal.PlainDate.compare(today, dateRange.end) > 0)) ||
       !isDecorationScheduled(schedule, now)) return false;
     selected.add(effect);
     return true;
   });
+  const memorial = matches.find(rule => rule.effect === memorialEffect);
+  return memorial ? [memorial] : matches;
 }
 
 export function selectDecorationRule(rules: readonly DecorationRule[], availableEffects: ReadonlySet<string>,

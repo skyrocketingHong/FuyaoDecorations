@@ -5,7 +5,8 @@ import { JSDOM } from "jsdom";
 import { parse } from "postcss";
 import { normalizeManualDecorationItems, selectDisplayEffects } from "../dist/display.js";
 import { mountDecoration, mountDecorationStage } from "../dist/index.js";
-import { selectDecorationRules } from "../dist/schedule.js";
+import { normalizeDecorationSchedule, selectDecorationRules } from "../dist/schedule.js";
+import { decorationPacks } from "../dist/catalog.js";
 import { Temporal } from "../dist/calendar.js";
 
 const now = Temporal.PlainDateTime.from("2026-12-25T10:00:00");
@@ -337,4 +338,48 @@ void test("分层重排保留两层的存活节点、同级边饰顺序和前景
     dom.window.close();
   }
   assert.equal(host.childElementCount + backgroundHost.childElementCount, 0);
+});
+
+void test("黑白悼念独占生效时段，显式停用、无可用效果或超出日期范围时正常叠加", () => {
+  const memorial = { id: "date", effect: "memorial-day", enabled: true, schedule: { mode: "holiday", holiday: "memorial-day" } } as const;
+  const all = new Set([...available, memorial.effect]);
+  const date = Temporal.PlainDateTime.from("2026-12-13T10:00");
+  const input = {
+    rules: [...rules, memorial], manualEnabled: true, manualItems: [{ id: "a", effect: "fireworks" }],
+  };
+  assert.deepEqual(selectDecorationRules(input.rules, all, date), [memorial]);
+  assert.deepEqual(selectDisplayEffects(input, all, date), ["memorial-day"]);
+  assert.deepEqual(selectDisplayEffects({ ...input, manualItems: [...input.manualItems, { id: "m", effect: "memorial-day" }] }, all, now), ["memorial-day"]);
+  assert.deepEqual(selectDisplayEffects({ ...input, scheduleEnabled: false }, all, date), ["fireworks"]);
+  const regular = ["fireworks", "snowfall", "winter-village"];
+  assert.deepEqual(selectDisplayEffects(input, available, date), regular);
+  for (const override of [{ enabled: false }, { dateRange: { start: "2027-01-01", end: "2027-12-31" } }]) {
+    assert.deepEqual(selectDisplayEffects({ ...input, rules: [...rules, { ...memorial, ...override }] }, all, date), regular);
+  }
+});
+
+void test("默认目录只排一项冬季，平安夜和跨年夜自当地 18 点开始，清明三层叠加", () => {
+  const effects = decorationPacks.flatMap(pack => pack.effects);
+  const ids = new Set(effects.map(effect => effect.id));
+  const presets = effects.flatMap(effect => (effect.presets ?? []).map(preset => ({
+    id: `preset:${effect.id}:${preset.id}`, effect: effect.id, enabled: preset.default !== false, schedule: preset.schedule,
+  })));
+  for (const preset of presets) assert.deepEqual(normalizeDecorationSchedule(preset.schedule), preset.schedule);
+  assert.deepEqual(presets.filter(({ schedule }) => schedule.mode === "period" && schedule.period === "winter")
+    .map(p => p.id), ["preset:snowfall:winter"]);
+  assert.ok(!presets.some(p => p.effect === "fireworks" && p.schedule.mode === "daily"));
+  const at = (when: string) => selectDisplayEffects({ rules: presets }, ids, Temporal.PlainDateTime.from(when));
+  const christmas = ["winter-village", "santa-flight", "snowfall"];
+  assert.deepEqual(at("2026-12-13T00:00"), ["memorial-day"]);
+  assert.deepEqual(at("2026-12-13T23:59"), ["memorial-day"]);
+  assert.deepEqual(at("2026-12-14T00:00"), ["snowfall"]);
+  assert.deepEqual(at("2026-12-24T17:59"), ["snowfall"]);
+  assert.deepEqual(at("2026-12-24T18:00"), christmas);
+  assert.deepEqual(at("2026-12-25T23:59"), christmas);
+  assert.deepEqual(at("2026-12-26T19:30"), ["snowfall"]);
+  assert.deepEqual(at("2026-12-31T17:59"), ["snowfall"]);
+  assert.deepEqual(at("2026-12-31T18:00"), ["fireworks", "snowfall"]);
+  assert.deepEqual(at("2027-01-01T00:00"), ["fireworks", "snowfall"]);
+  assert.deepEqual(at("2027-02-05T18:00"), ["fireworks", "snowfall"]);
+  assert.deepEqual(at("2026-04-05T10:00"), ["willow-rain", "solar-qingming", "spring-blossoms"]);
 });

@@ -39,13 +39,15 @@
           }
         },
         {
-          "id": "evening",
-          "label": "晚间（18:00 至 22:00）",
-          "default": false,
+          "id": "gregorian-new-years-eve",
+          "label": "跨年夜",
           "schedule": {
-            "mode": "daily",
-            "start": "18:00",
-            "end": "22:00"
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "12-31",
+            "days": 1,
+            "repeat": "yearly",
+            "startTime": "18:00"
           }
         }
       ],
@@ -213,6 +215,18 @@
       "illustration": true,
       "presets": [
         {
+          "id": "christmas-eve",
+          "label": "平安夜",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "12-24",
+            "days": 1,
+            "repeat": "yearly",
+            "startTime": "18:00"
+          }
+        },
+        {
           "id": "christmas",
           "label": "圣诞节",
           "schedule": {
@@ -222,26 +236,17 @@
             "days": 1,
             "repeat": "yearly"
           }
-        },
-        {
-          "id": "winter",
-          "label": "冬季",
-          "default": false,
-          "schedule": {
-            "mode": "period",
-            "period": "winter"
-          }
         }
       ]
     },
     {
       "id": "memorial-day",
-      "label": "公祭日全屏黑白",
+      "label": "黑白悼念",
       "presentation": "grayscale",
       "presets": [
         {
           "id": "national-memorial",
-          "label": "国家公祭日",
+          "label": "黑白悼念",
           "schedule": {
             "mode": "calendar",
             "calendar": "gregorian",
@@ -257,6 +262,18 @@
       "label": "圣诞老人飞越",
       "illustration": true,
       "presets": [
+        {
+          "id": "christmas-eve",
+          "label": "平安夜",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "12-24",
+            "days": 1,
+            "repeat": "yearly",
+            "startTime": "18:00"
+          }
+        },
         {
           "id": "christmas",
           "label": "圣诞节",
@@ -637,6 +654,18 @@
       "script": true,
       "presets": [
         {
+          "id": "christmas-eve",
+          "label": "平安夜",
+          "schedule": {
+            "mode": "calendar",
+            "calendar": "gregorian",
+            "start": "12-24",
+            "days": 1,
+            "repeat": "yearly",
+            "startTime": "18:00"
+          }
+        },
+        {
           "id": "christmas",
           "label": "圣诞节",
           "schedule": {
@@ -650,7 +679,6 @@
         {
           "id": "winter",
           "label": "冬季",
-          "default": false,
           "schedule": {
             "mode": "period",
             "period": "winter"

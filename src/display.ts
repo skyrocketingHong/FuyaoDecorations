@@ -1,5 +1,6 @@
 import type { Temporal as TemporalTypes } from "@js-temporal/polyfill";
 import { Temporal } from "./calendar.js";
+import { memorialEffect } from "./memorial.js";
 import { selectDecorationRules, type DecorationRule } from "./schedule.js";
 
 export interface ManualDecorationItem {
@@ -67,5 +68,5 @@ export function selectDisplayEffects(
   if (input.scheduleEnabled !== false) {
     for (const rule of selectDecorationRules(input.rules ?? [], availableEffects, now)) add(rule.effect);
   }
-  return effects;
+  return selected.has(memorialEffect) ? [memorialEffect] : effects;
 }

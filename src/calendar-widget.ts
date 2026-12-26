@@ -1,5 +1,6 @@
 import type { Temporal as TemporalTypes } from "@js-temporal/polyfill";
 import { Temporal } from "./calendar.js";
+import { memorialEffect } from "./memorial.js";
 import { isDecorationScheduled, selectDecorationRules, type DecorationRule } from "./schedule.js";
 
 type Day = TemporalTypes.PlainDate;
@@ -58,11 +59,19 @@ function* slotsForRule(rule: DecorationRule, available: ReadonlySet<string>, day
 
 /** A date includes each effect with a nonempty activation interval on that local civil day. */
 export function decorationsOnDate(rules: readonly DecorationRule[], available: ReadonlySet<string>, day: Day): string[] {
-  const effects = new Set<string>();
-  for (const rule of rules) {
-    if (!effects.has(rule.effect) && !slotsForRule(rule, available, day).next().done) effects.add(rule.effect);
+  return [...decorationSlotsOnDate(rules, available, day).keys()];
+}
+
+function excludeSlot(slots: DaySlot[], blocked: DaySlot) {
+  const visible: DaySlot[] = [];
+  for (const { start, end } of slots) {
+    if (end <= blocked.start || start >= blocked.end) visible.push({ start, end });
+    else {
+      if (start < blocked.start) visible.push({ start, end: blocked.start });
+      if (end > blocked.end) visible.push({ start: blocked.end, end });
+    }
   }
-  return [...effects];
+  return visible;
 }
 
 function decorationSlotsOnDate(rules: readonly DecorationRule[], available: ReadonlySet<string>, day: Day) {
@@ -83,6 +92,16 @@ function decorationSlotsOnDate(rules: readonly DecorationRule[], available: Read
       else if (previous.end < slot.end) previous.end = slot.end;
     }
     byEffect.set(id, merged);
+  }
+  // Subtract only the active mourning intervals. A partial-day rule leaves both sides visible.
+  const memorial = byEffect.get(memorialEffect);
+  if (memorial) {
+    for (const [id, slots] of byEffect) {
+      if (id === memorialEffect) continue;
+      const visible = memorial.reduce(excludeSlot, slots);
+      if (visible.length) byEffect.set(id, visible);
+      else byEffect.delete(id);
+    }
   }
   return byEffect;
 }
@@ -218,6 +237,11 @@ export function mountDecorationCalendar(host: HTMLElement, options: DecorationCa
       );
       cell.className = "fuyao-calendar-day";
       cell.dataset.day = day.toString();
+      cell.toggleAttribute("data-multiple", effects.length > 1);
+      if (effects.length === 1 && effects[0] === memorialEffect) {
+        cell.setAttribute("data-memorial", "");
+        cell.setAttribute("aria-label", `${dateDisplay.format(asUTC(day))} · ${labels.get(memorialEffect)}`);
+      }
       cell.tabIndex = isSelected ? 0 : -1;
       cell.setAttribute("aria-pressed", String(isSelected));
       if (isToday) cell.setAttribute("aria-current", "date");

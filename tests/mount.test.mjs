@@ -24,8 +24,8 @@ test("unified catalog exposes seasonal and festival effects with all presets", (
   const effects = decorationPacks[0].effects;
   assert.equal(new Set(effects.map(effect => effect.id)).size, 40);
   const presets = effects.flatMap(effect => effect.presets ?? []);
-  assert.equal(presets.length, 46);
-  assert.equal(presets.filter(preset => preset.default !== false).length, 43);
+  assert.equal(presets.length, 48);
+  assert.ok(presets.every(preset => preset.default !== false));
 });
 
 test("layers coexist and keep their nodes when paused or removed in any order", () => {
@@ -510,4 +510,36 @@ test("backgroundHost separates artwork from motion without breaking the shared c
     dom.window.close();
   }
   assert.equal(backgroundHost.childElementCount + host.childElementCount, 0);
+});
+
+test("independent hosts pause all other layers and frames until the last active memorial leaves", () => {
+  const { dom, host } = hostOf("<aside></aside><main></main>");
+  const backgroundHost = dom.window.document.querySelector("aside");
+  const snow = mountDecoration(host, "snowfall", { backgroundHost });
+  const crystal = host.querySelector(".platform-snow-crystal");
+  const first = mountDecoration(host, "memorial-day", { backgroundHost });
+  const second = mountDecoration(backgroundHost, "memorial-day");
+  const scene = mountDecoration(host, "winter-village", { backgroundHost });
+  try {
+    const paused = () => [...dom.window.document.querySelectorAll(
+      ".fuyao-decoration:not([data-fuyao-effect='memorial-day']), .fuyao-perimeter-frame"
+    )].filter(node => node.hasAttribute("data-paused")).length;
+    assert.equal(paused(), 4);
+    assert.equal(host.querySelector(".platform-snowfield").hasAttribute("data-snow-paused"), true);
+    first.setPaused(true);
+    assert.equal(paused(), 4);
+    scene.setPaused(true);
+    second.destroy();
+    assert.equal(paused(), 2);
+    assert.equal(host.querySelector(".platform-snow-crystal"), crystal);
+    scene.setPaused(false);
+    assert.equal(paused(), 0);
+    first.setPaused(false);
+    assert.equal(paused(), 4);
+    first.destroy();
+    assert.equal(paused(), 0);
+  } finally {
+    for (const handle of [first, second, snow, scene]) handle.destroy();
+    dom.window.close();
+  }
 });

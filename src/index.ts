@@ -1,6 +1,7 @@
 import { frameTier, hasDecoration, isMotionOnly, supportsReducedMotion } from "./catalog.js";
 import { artworkFrameLayers, artworkLayers, artworkSceneLayers, artworkURL, type ArtworkLayers } from "./pack-data.js";
 import { startFireworks } from "./fireworks.js";
+import { registerMemorialState } from "./memorial.js";
 import { allocateDecorationCorners, isOppositeDecorationSide, preferredDecorationCorner, shouldMirrorDecoration, type DecorationCorner } from "./placement.js";
 import { mountPerimeterFrame, unmountPerimeterFrame } from "./perimeter.js";
 import { createSeasonalScene, isSeasonalEffect } from "./seasonal.js";
@@ -174,11 +175,12 @@ function mountLayer(host: HTMLElement, background: HTMLElement, id: string, opti
   let waitingForCorner = preferred !== undefined;
   let motion: DecorationHandle | undefined;
   let frame: HTMLElement | undefined;
+  const memorial = registerMemorialState(layer, display);
 
   function display() {
-    const hidden = paused || doc.hidden || waitingForCorner;
+    const hidden = memorial.update(paused || doc.hidden || waitingForCorner || layer.hidden);
     layer.toggleAttribute("data-paused", hidden);
-    tierMarker?.toggleAttribute("data-paused", hidden || layer.hidden);
+    tierMarker?.toggleAttribute("data-paused", hidden);
     frame?.toggleAttribute("data-paused", hidden);
     motion?.setPaused(hidden);
   }
@@ -260,6 +262,7 @@ function mountLayer(host: HTMLElement, background: HTMLElement, id: string, opti
       frame = undefined;
       tierMarker?.remove();
       layer.remove();
+      memorial.release();
       cornerRegistration?.release();
     },
   };

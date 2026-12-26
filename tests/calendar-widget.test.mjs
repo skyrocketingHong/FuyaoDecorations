@@ -87,3 +87,31 @@ test("calendar navigates by keyboard and month controls and updates day details"
     dom.window.close();
   }
 });
+
+test("the calendar removes only the mourning interval, including overnight and adjacent slots", t => {
+  t.mock.method(Temporal.Now, "zonedDateTimeISO", zone => Temporal.ZonedDateTime.from(`2026-12-13T12:00[${zone}]`));
+  const { window } = new JSDOM("<main></main>");
+  const host = window.document.querySelector("main");
+  const names = new Map([...labels, ["memorial-day", "黑白悼念"]]);
+  const memorial = { id: "mourning", effect: "memorial-day", enabled: true, schedule: { mode: "holiday", holiday: "memorial-day" } };
+  const others = [rules[2], rules[1]];
+  const widget = mountDecorationCalendar(host, { labels: names, rules: [...others, memorial], locale: "zh-CN", timeZone: "Asia/Shanghai" });
+  const cell = () => host.querySelector('[data-day="2026-12-13"]');
+  const times = () => [...host.querySelectorAll(".fuyao-calendar-time")].map(node => node.textContent);
+  try {
+    assert.equal(cell().querySelector(".fuyao-calendar-count").textContent, "1");
+    assert.match(cell().getAttribute("aria-label"), /黑白悼念/);
+    assert.deepEqual(times(), ["全天"]);
+    const timed = (start, end) => ({ ...memorial, id: start, schedule: { mode: "daily", start, end } });
+    widget.update({ labels: names, rules: [...others, timed("21:00", "01:00"), timed("10:00", "12:00"), timed("12:00", "13:00")] });
+    assert.ok(cell().hasAttribute("data-multiple"));
+    assert.equal(cell().querySelector(".fuyao-calendar-count").textContent, "2");
+    assert.deepEqual(times(), ["01:00 至 10:00、13:00 至 21:00", "00:00 至 01:00、10:00 至 13:00、21:00 至 24:00"]);
+    assert.equal(host.querySelector(".fuyao-calendar-status:not([hidden])").previousElementSibling.textContent, "黑白悼念");
+    widget.update({ labels: names, rules: [...others, { ...memorial, enabled: false }] });
+    assert.deepEqual(times(), ["全天", "21:00 至 22:00"]);
+  } finally {
+    widget.destroy();
+    window.close();
+  }
+});
