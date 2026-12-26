@@ -78,14 +78,22 @@
    snow and pond of that season stay as they are. */
 :has(> :is(.fuyao-decoration, .fuyao-decoration-tier):is([data-frame-tier="solar"], [data-frame-tier="festival"]):not([hidden], [data-paused]))
   .fuyao-perimeter-frame[data-frame-tier="season"] {
-  opacity: .64;
-  filter: saturate(.9);
+  opacity: var(--fuyao-season-opacity, .64);
+  filter: saturate(var(--fuyao-season-saturation, .9));
 }
 /* A festival frame or scene leads. The solar term frame stays as a softer companion and sways out of step. */
 :has(> :is(.fuyao-decoration, .fuyao-decoration-tier)[data-frame-tier="festival"]:not([hidden], [data-paused]))
   .fuyao-perimeter-frame[data-frame-tier="solar"] {
-  opacity: .72;
+  opacity: var(--fuyao-solar-opacity, .72);
   --fuyao-frame-phase: -2.75s;
+}
+/* Three simultaneous tiers need more separation. The solar term or festival can be
+   an unframed scene. The active season plate lives here even when its snow or petals float. */
+:has(> .fuyao-decoration[data-frame-tier="solar"]:not([hidden], [data-paused])):has(> :is(.fuyao-decoration, .fuyao-decoration-tier)[data-frame-tier="festival"]:not([hidden], [data-paused]))
+  > .fuyao-perimeter-stage:has(> .fuyao-perimeter-frame[data-frame-tier="season"]:not([hidden], [data-paused])) {
+  --fuyao-season-opacity: .42;
+  --fuyao-season-saturation: .8;
+  --fuyao-solar-opacity: .62;
 }
 @media (forced-colors: active) {
   .fuyao-decoration, .fuyao-perimeter-stage { display: none; }

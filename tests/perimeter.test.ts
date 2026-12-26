@@ -193,14 +193,14 @@ void test("同一祖先下出现节气或节日装饰时季节周界退居，节
     rule.selector.endsWith(` .fuyao-perimeter-frame[data-frame-tier="${tier}"]`));
   const season = blend("season", ':is([data-frame-tier="solar"], [data-frame-tier="festival"])');
   assert.ok(season);
-  assert.equal(season.decls.get("opacity"), ".64");
-  assert.equal(season.decls.get("filter"), "saturate(.9)");
+  assert.equal(season.decls.get("opacity"), "var(--fuyao-season-opacity, .64)");
+  assert.equal(season.decls.get("filter"), "saturate(var(--fuyao-season-saturation, .9))");
   // Only the frame recedes: the rule reaches no petal, snow or pond of the season.
   assert.deepEqual([...season.decls.keys()].sort(), ["filter", "opacity"]);
 
   const solar = blend("solar", '[data-frame-tier="festival"]');
   assert.ok(solar);
-  assert.equal(solar.decls.get("opacity"), ".72");
+  assert.equal(solar.decls.get("opacity"), "var(--fuyao-solar-opacity, .72)");
   assert.notEqual(solar.decls.get("--fuyao-frame-phase"), "0s");
   assert.equal(only(".fuyao-perimeter-frame").decls.get("--fuyao-frame-phase"), "0s");
 
@@ -264,5 +264,27 @@ void test("冬季与圣诞共享一层渐隐松枝纹理，全部暂停后隐藏
   assert.ok(stage.matches(selector));
   snow.setAttribute("data-frame-effect", "spring-blossoms");
   assert.ok(!stage.matches(selector));
+  window.close();
+});
+
+void test("三层同时命中才加深边饰的层次，节日可以是无边饰的前景效果", () => {
+  const triple = layer.find(rule => rule.decls.has("--fuyao-solar-opacity"))!;
+  assert.equal(triple.decls.get("--fuyao-season-opacity"), ".42");
+  assert.equal(triple.decls.get("--fuyao-season-saturation"), ".8");
+  assert.equal(triple.decls.get("--fuyao-solar-opacity"), ".62");
+  const { window } = new JSDOM(`<main>
+    <div class="fuyao-decoration" data-frame-tier="solar"></div>
+    <template class="fuyao-decoration-tier" data-frame-tier="festival"></template>
+    <div class="fuyao-perimeter-stage"><div class="fuyao-perimeter-frame" data-frame-tier="season"></div></div>
+  </main>`);
+  const stage = window.document.querySelector(".fuyao-perimeter-stage")!;
+  assert.ok(stage.matches(triple.selector));
+  for (const item of window.document.querySelectorAll("[data-frame-tier]")) {
+    for (const state of ["hidden", "data-paused"]) {
+      item.setAttribute(state, "");
+      assert.ok(!stage.matches(triple.selector), item.outerHTML);
+      item.removeAttribute(state);
+    }
+  }
   window.close();
 });
