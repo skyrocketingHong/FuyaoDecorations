@@ -7,7 +7,7 @@
 <p align="center">Framework-independent seasonal effects, festival artwork, solar-term scenes, and a monthly schedule calendar for browser applications.</p>
 
 <p align="center">
-  <img alt="Version 27.4.1" src="https://img.shields.io/badge/version-27.4.1-blue">
+  <img alt="Version 27.4.2" src="https://img.shields.io/badge/version-27.4.2-blue">
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
   <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
 </p>
@@ -41,8 +41,8 @@ Build, test, and package locally, then install the generated npm tarball in your
 npm ci
 npm test
 npm run pack
-# Copy dist/fuyao-decorations-27.4.1.tgz to your application, then install it:
-npm install --save-exact ./vendor/fuyao-decorations-27.4.1.tgz
+# Copy dist/fuyao-decorations-27.4.2.tgz to your application, then install it:
+npm install --save-exact ./vendor/fuyao-decorations-27.4.2.tgz
 ```
 
 ### 2. Mount decorations
@@ -174,10 +174,10 @@ Publish or roll back releases with `tools/publish-browser.mjs`:
 
 ```sh
 # Install a release directory and atomically switch current.json
-node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.1
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.2
 
 # Roll back to a version already installed under versions/
-node tools/publish-browser.mjs /path/to/decorations --activate 27.4.0
+node tools/publish-browser.mjs /path/to/decorations --activate 27.4.1
 ```
 
 The publisher verifies file checksums before replacing `current.json`. Serve `current.json` with `Cache-Control: no-store` and versioned files under `versions/<version>/` with immutable caching, keeping older versions available for already-open tabs and rollbacks.

@@ -7,7 +7,7 @@
 <p align="center">不依赖前端框架的网页季节动效、节庆插画、二十四节气场景与排班月历库。</p>
 
 <p align="center">
-  <img alt="版本 27.4.1" src="https://img.shields.io/badge/version-27.4.1-blue">
+  <img alt="版本 27.4.2" src="https://img.shields.io/badge/version-27.4.2-blue">
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
   <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
 </p>
@@ -41,8 +41,8 @@ FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其�
 npm ci
 npm test
 npm run pack
-# 将 dist/fuyao-decorations-27.4.1.tgz 复制到业务项目后安装：
-npm install --save-exact ./vendor/fuyao-decorations-27.4.1.tgz
+# 将 dist/fuyao-decorations-27.4.2.tgz 复制到业务项目后安装：
+npm install --save-exact ./vendor/fuyao-decorations-27.4.2.tgz
 ```
 
 ### 2. 挂载装饰效果
@@ -174,10 +174,10 @@ FuyaoManager 的“平台更新 → 装饰包”使用稳定版的浏览器归�
 
 ```sh
 # 安装版本目录并原子切换 current.json
-node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.1
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.2
 
 # 回滚到 versions/ 下已有的历史版本
-node tools/publish-browser.mjs /path/to/decorations --activate 27.4.0
+node tools/publish-browser.mjs /path/to/decorations --activate 27.4.1
 ```
 
 发布脚本会先校验文件摘要，再原子替换 `current.json`。部署时请对 `current.json` 设置 `Cache-Control: no-store`，对 `versions/<版本>/` 下的静态文件开启长期不可变缓存，并保留旧版本目录以供已打开页面和回滚使用。
