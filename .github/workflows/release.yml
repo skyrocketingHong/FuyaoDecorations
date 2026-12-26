@@ -1,0 +1,133 @@
+name: Test and release decorations
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release the current main version (Y.M.P)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check release intent and version
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+          REQUESTED: ${{ inputs.version }}
+        run: node tools/release-plan.mjs >> "$GITHUB_OUTPUT"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run pack
+      - name: Checksum the tested pair
+        working-directory: dist
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          sha256sum "fuyao-decorations-$VERSION.tgz" "fuyao-decorations-browser-$VERSION.tgz" > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: distribution
+          path: |
+            dist/fuyao-decorations-${{ steps.plan.outputs.version }}.tgz
+            dist/fuyao-decorations-browser-${{ steps.plan.outputs.version }}.tgz
+            dist/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.repository == 'skyrocketingHong/FuyaoDecorations' &&
+      needs.build.outputs.publish == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: decoration-releases
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distribution
+      - name: Verify and publish a stable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          tag="v$VERSION"
+          api="repos/$GH_REPO"
+          npm="fuyao-decorations-$VERSION.tgz"
+          browser="fuyao-decorations-browser-$VERSION.tgz"
+          sha256sum "$npm" "$browser" | cmp - SHA256SUMS
+
+          # Never re-point an existing tag, replace an asset or promote an older build.
+          gh api --paginate "$api/releases?per_page=100" --jq '.[] | [.tag_name, .draft, .prerelease] | @tsv' > releases
+          if awk -v tag="$tag" '$1 == tag { found=1 } END { exit !found }' releases; then
+            echo "::error::Release or draft $tag already exists. Its assets were left untouched."
+            exit 1
+          fi
+          latest=$(awk '$2 == "false" && $3 == "false" && $1 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $1 }' releases | sort -V | tail -1)
+          if [[ -n "$latest" ]] && [[ "$(printf '%s\n' "$tag" "$latest" | sort -V | tail -1)" != "$tag" ]]; then
+            echo "::error::Refusing to supersede $latest with $tag"
+            exit 1
+          fi
+          refs=$(gh api "$api/git/matching-refs/tags/$tag" | jq -r --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref) | .ref')
+          if [[ -n "$refs" ]]; then
+            test "$(gh api "$api/commits/$tag" --jq .sha)" = "$COMMIT"
+          fi
+
+          # Keep the release private until GitHub reports the correct digest for every asset.
+          notes="浏览器更新请使用 ${browser}，项目依赖使用 ${npm}。两个归档的 SHA-256 见 SHA256SUMS。
+          Use $browser for browser updates and $npm for local npm installs. Verify both against SHA256SUMS."
+          id=$(gh api -X POST "$api/releases" -f tag_name="$tag" -f target_commitish="$COMMIT" \
+            -f name="FuyaoDecorations $VERSION" -f body="$notes" -F draft=true --jq .id)
+          gh release upload "$tag" "$npm" "$browser" SHA256SUMS
+          verify_assets() {
+            local asset digest
+            for asset in "$npm" "$browser" SHA256SUMS; do
+              digest="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
+              jq -e --arg name "$asset" --arg digest "$digest" \
+                '[.assets[] | select(.name == $name and .state == "uploaded" and .digest == $digest)] | length == 1' "$1" >/dev/null
+            done
+          }
+          gh api "$api/releases/$id" > draft.json
+          jq -e --arg tag "$tag" --arg sha "$COMMIT" \
+            '.draft and (.prerelease | not) and .tag_name == $tag and .target_commitish == $sha and (.assets | length == 3)' draft.json >/dev/null
+          verify_assets draft.json
+          gh api -X PATCH "$api/releases/$id" -F draft=false -f make_latest=true --silent
+          gh api "$api/releases/tags/$tag" > published.json
+          jq -e --arg tag "$tag" '(.draft or .prerelease | not) and .tag_name == $tag' published.json >/dev/null
+          verify_assets published.json
+          test "$(gh api "$api/commits/$tag" --jq .sha)" = "$COMMIT"
+          jq -r .html_url published.json >> "$GITHUB_STEP_SUMMARY"

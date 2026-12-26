@@ -156,6 +156,16 @@ syncDecorations();
 
 ## Delivery modes
 
+### Automated releases
+
+[GitHub Actions](.github/workflows/release.yml) runs `npm test` followed by `npm run pack` on pull requests and pushes to `main`. Packaging unpacks both archives and checks npm exports, frame scripts, browser file digests, entry points and catalog consistency before pruning old archives.
+
+A push to `main` containing a `chore(release): Y.M.P` commit publishes the final commit in the push. For a batch of releases the newest first-parent release subject must match the package and lockfile versions. Alternatively, push a matching `vY.M.P` tag on a commit in the history of `main`, or dispatch the workflow from `main` with the full version. Use one method per version.
+
+The stable `vY.M.P` release contains `fuyao-decorations-Y.M.P.tgz`, `fuyao-decorations-browser-Y.M.P.tgz` and `SHA256SUMS`. Only the publication job has write access. It verifies all three GitHub asset digests before publishing the draft and again after publication. Existing releases, duplicate drafts, conflicting tags and older versions block publication. If publication fails, inspect the draft, tag and digests before retrying. The workflow distributes files through this project's GitHub Releases only and never publishes to the npm registry.
+
+FuyaoManager uses the stable browser archive under **Platform updates → Decoration package**. Publishing the archives leaves running installations unchanged.
+
 ### Standalone browser releases
 
 If a host loads decorations directly in the browser without npm or a rebuild, generate a self-contained version directory (`browser-dist/<version>/`) with `npm run build:browser` or extract `dist/fuyao-decorations-browser-<version>.tgz`. Each directory contains the ESM runtime, catalog, scheduler, calendar, styles, and artwork.

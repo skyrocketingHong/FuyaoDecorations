@@ -156,6 +156,16 @@ syncDecorations();
 
 ## 集成与发布方式
 
+### 自动发布
+
+[GitHub Actions](.github/workflows/release.yml) 在拉取请求和 `main` 推送时先执行 `npm test`，再执行 `npm run pack`。构包会解开两个实际归档，核对 npm 导出、隔离帧、浏览器文件摘要、入口和效果目录。校验全部通过后才清理旧归档。
+
+当推送到 `main` 的提交包含 `chore(release): Y.M.P` 时，流水线用本次推送的最终提交发布。多次升版合并推送时，主线最后一条发布标题必须与当前版本和锁文件一致。也可以推送指向 `main` 历史提交的同版本 `vY.M.P` 标签，或在 `main` 手动运行工作流并填写完整版本。每个版本只用一种方式。
+
+正式发布以 `vY.M.P` 为标签，包含 `fuyao-decorations-Y.M.P.tgz`、`fuyao-decorations-browser-Y.M.P.tgz` 和 `SHA256SUMS`。只有发布作业可写入仓库。它会在草稿阶段核对 GitHub 返回的三个资产摘要，发布后再次核对。已有发布、同名草稿、指向其他提交的标签或比现有稳定版更旧的版本都会中止发布。失败时先核对草稿、标签和摘要，保留已发布版本。工作流只在本项目的 GitHub Releases 分发，不向 npm 注册表上传。
+
+FuyaoManager 的“平台更新 → 装饰包”使用稳定版的浏览器归档。发布归档不会自动切换运行中的站点。
+
 ### 独立浏览器发布
 
 如果宿主希望在浏览器中直接按版本加载装饰库，而不用每次重新安装 npm 包或重建站点，可以运行 `npm run build:browser` 生成 `browser-dist/<版本>/`（或直接解压 `dist/fuyao-decorations-browser-<版本>.tgz`）。目录内包含完整 ESM 模块、目录、排班、月历、样式和插画资源。
