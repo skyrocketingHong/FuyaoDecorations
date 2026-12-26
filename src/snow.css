@@ -170,24 +170,21 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .platform-snowfield[data-snow-fallback] .platform-snow-crystal {
-    animation: crystal-fallback-fall linear infinite;
+    --snow-floor: calc(100vh - 88% - var(--snow-depth, 0px));
+    animation: crystal-fallback-fall linear infinite backwards;
   }
   .platform-snowfield[data-snow-fallback] .platform-snow-crystal:nth-child(3n) {
-    animation-name: crystal-fallback-bounce;
+    --snow-hop: 8px;
   }
 }
 
+/* Four equal intervals to the ridge, then the short hop or melt. */
 @keyframes crystal-fallback-fall {
-  from { transform: translate3d(0, -48px, 0) rotate(-16deg); opacity: 0; }
-  8% { opacity: 1; }
-  94% { transform: translate3d(10px, calc(100vh - 88% - var(--snow-depth, 0px)), 0) rotate(16deg); opacity: 1; }
-  to { transform: translate3d(11px, calc(100vh - 60% - var(--snow-depth, 0px)), 0) rotate(18deg) scale(.68); opacity: 0; }
-}
-
-@keyframes crystal-fallback-bounce {
-  from { transform: translate3d(0, -48px, 0) rotate(-16deg); opacity: 0; }
-  8% { opacity: 1; }
-  90% { transform: translate3d(10px, calc(100vh - 88% - var(--snow-depth, 0px)), 0) rotate(14deg); opacity: 1; }
-  95% { transform: translate3d(14px, calc(100vh - 88% - var(--snow-depth, 0px) - 8px), 0) rotate(22deg) scale(.86); opacity: .70; }
-  to { transform: translate3d(18px, calc(100vh - 84% - var(--snow-depth, 0px)), 0) rotate(28deg) scale(.64); opacity: 0; }
+  from { transform: translate3d(0, calc(var(--snow-floor) - 130vh), 0) rotate(var(--snow-angle)); }
+  23.5% { transform: translate3d(10px, calc(var(--snow-floor) - 90vh), 0) rotate(calc(var(--snow-angle) + 25deg)); }
+  47% { transform: translate3d(-10px, calc(var(--snow-floor) - 60vh), 0) rotate(calc(var(--snow-angle) + 50deg)); }
+  70.5% { transform: translate3d(10px, calc(var(--snow-floor) - 35vh), 0) rotate(calc(var(--snow-angle) + 75deg)); }
+  94% { transform: translate3d(0, var(--snow-floor), 0) rotate(calc(var(--snow-angle) + 100deg)); opacity: 1; }
+  97% { transform: translate3d(4px, calc(var(--snow-floor) - var(--snow-hop, 0px)), 0) rotate(calc(var(--snow-angle) + 108deg)) scale(.86); opacity: .70; }
+  to { transform: translate3d(8px, calc(var(--snow-floor) + 4%), 0) rotate(calc(var(--snow-angle) + 114deg)) scale(.64); opacity: 0; }
 }

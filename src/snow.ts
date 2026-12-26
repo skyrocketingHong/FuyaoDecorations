@@ -15,6 +15,7 @@ export type SnowParticle = {
   arm: string;
   diameter: number;
   sheen?: { angle: number; duration: number; delay: number };
+  /** Average pixels per second at the 720px reference height. */
   speed: number;
   ink: number;
   weight: number;
@@ -24,6 +25,19 @@ export type SnowParticle = {
 function random(min: number, max: number) {
   return min + Math.random() * (max - min);
 }
+
+// Home Assistant's ha-snowflakes covers 130vh in four equal time intervals.
+// The two top offsets (-10% of 100vh and 110vh) put its -10..120vh translation at -31..99vh.
+// Anchor the same displacements to our snowbank to keep the visible changes of speed aligned.
+const fallStops = [
+  { distance: 0, drift: 0 },
+  { distance: .4, drift: 10 },
+  { distance: .7, drift: -10 },
+  { distance: .95, drift: 10 },
+  { distance: 1.3, drift: 0 },
+] as const;
+const fallSpan = fallStops[fallStops.length - 1].distance;
+const referenceTravel = 720 * fallSpan;
 
 function seeded(seed: number) {
   let state = seed >>> 0;
@@ -63,7 +77,7 @@ export function makeCrystal(kind?: SnowKind): SnowParticle {
       arm: "",
       diameter,
       sheen,
-      speed: 14 + depth * 10 + random(0, 4.5),
+      speed: referenceTravel / random(8, 16),
       ink: .62 + .36 * Math.sqrt(depth),
       weight: 0,
       bounce: 4.5 + (1 - depth * .3) * 5.2 + random(0, 1.8),
@@ -100,7 +114,7 @@ export function makeCrystal(kind?: SnowKind): SnowParticle {
     arm,
     diameter,
     sheen,
-    speed: 17 + depth * 11 + random(0, 5),
+    speed: referenceTravel / random(8, 16),
     ink: .64 + .34 * Math.sqrt(depth),
     weight: needle ? .82 : plate ? .66 : .74,
     bounce: 4.0 + (1 - depth * .35) * 4.8 + random(0, 1.5),
@@ -268,7 +282,7 @@ export function startSnowfall(
       const index = particles.indexOf(event.target as SVGSVGElement);
       if (index >= 0) {
         const lane = parseFloat(particles[index].style.left) / 100 * layer.clientWidth;
-        const landing = bankIndex(lane + 14 + crystals[index].diameter * scale / 2);
+        const landing = bankIndex(lane + crystals[index].diameter * scale / 2);
         deposit(landing, crystals[index].diameter);
         particles[index].style.setProperty("--snow-depth", `${bankSurface(landing)}px`);
       }
@@ -279,9 +293,11 @@ export function startSnowfall(
     };
     particles.forEach((flake, index) => {
       flake.style.left = `${random(0, 98)}%`;
-      const duration = Math.max(1, layer.clientHeight / (crystals[index].speed * Math.sqrt(scale)));
-      flake.style.animationDuration = `${duration}s`;
-      flake.style.animationDelay = `${-random(0, duration)}s`;
+      const duration = referenceTravel / crystals[index].speed;
+      // The last 6% of the CSS loop is reserved for settling on the bank.
+      flake.style.animationDuration = `${duration / .94}s`;
+      flake.style.animationDelay = `${random(0, 8)}s`;
+      flake.style.setProperty("--snow-angle", `${random(-360, 360)}deg`);
     });
     sync();
     layer.addEventListener("animationiteration", onLanded);
@@ -295,67 +311,54 @@ export function startSnowfall(
 
   const animations = new Map<SVGSVGElement, Animation>();
   const settling = new Set<SVGSVGElement>();
-  const breeze = (Math.random() < .5 ? -1 : 1) * random(6, 15);
   let drag: { index: number; pointerId: number; offsetX: number; offsetY: number; angle: number; x: number; y: number } | undefined;
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function animate(flake: SVGSVGElement, frames: Keyframe[], duration: number, finished: () => void) {
+  function animate(flake: SVGSVGElement, frames: Keyframe[], duration: number, finished: () => void, delay = 0) {
     const previous = animations.get(flake);
     if (previous) { previous.onfinish = null; previous.cancel(); }
-    const animation = flake.animate(frames, { duration, fill: "forwards" });
+    const animation = flake.animate(frames, { duration, delay, fill: "both" });
     animations.set(flake, animation);
     if (paused || doc.hidden) animation.pause();
     animation.onfinish = finished;
   }
 
-  const fall = (index: number, x: number, y: number, angle = random(-24, 24), fadeIn = false) => {
+  const fall = (index: number, from?: { x: number; y: number; angle: number }, delay = 0) => {
     const flake = particles[index];
-    const { kind, diameter: baseDiameter, speed: baseSpeed, bounce: baseBounce } = crystals[index];
+    const { kind, diameter: baseDiameter, speed, bounce: baseBounce } = crystals[index];
     const isDust = kind === "dust";
     const diameter = baseDiameter * scale;
-    const speed = baseSpeed * (scale ** .55);
     const bounce = baseBounce * scale;
     const width = Math.max(1, layer.clientWidth);
     const height = Math.max(1, layer.clientHeight);
     const tipFactor = isDust ? .76 : .88;
-    const rawDrift = (breeze * (Math.max(80, height - y) / 460) + random(-18, 18)) * scale;
-    const endX = Math.max(-diameter * .35, Math.min(width - diameter * .65, x + rawDrift));
+    const x = from?.x ?? random(0, Math.max(0, width - diameter));
+    const angle = from?.angle ?? random(-360, 360);
+    const endX = Math.max(-diameter * .35, Math.min(width - diameter * .65, x));
     const drift = endX - x;
     const landing = bankIndex(endX + diameter / 2);
     // Place the crystal tips or snow dust edge right onto the snowbank crest.
     const floor = height - bankSurface(landing) - tipFactor * diameter;
-    const travel = Math.max(0, floor - y);
-    const tilt = isDust ? random(-18, 18) : random(-40, 40);
-    const duration = Math.max(60, 1000 * travel / speed);
-    const period = random(4.6, 8.2);
-    const cycles = Math.min(6, duration / (period * 1000));
-    const swing = Math.min((isDust ? 7 + baseDiameter * 1.15 : baseDiameter * .58) * scale, Math.max(4, travel * .07));
-    const phase = random(0, Math.PI * 2);
-    const startWave = Math.sin(phase);
-    const finalWave = Math.sin(phase + cycles * 2 * Math.PI);
-    const samples = Math.max(3, Math.ceil(cycles * 10) + 1);
-    const keys: Keyframe[] = Array.from({ length: samples }, (_, i) => {
-      const p = i / (samples - 1);
-      const wave = Math.sin(phase + p * cycles * 2 * Math.PI);
-      // Subtract the line between the endpoints so dragging and snowbank contact stay continuous.
-      const flutter = wave - (startWave + (finalWave - startWave) * p);
-      const nextX = x + drift * p + swing * flutter;
-      const nextY = y + travel * p;
-      const nextAngle = angle + tilt * p + flutter * Math.min(12, travel * .04);
-      const frame: Keyframe = {
-        transform: `translate3d(${nextX.toFixed(2)}px,${nextY.toFixed(2)}px,0) rotate(${nextAngle.toFixed(1)}deg)`,
-      };
-      if (fadeIn) frame.opacity = Math.min(1, p / .09);
-      return frame;
+    // A release starts exactly at the pointer. Shorten time, sway and spin together for the remaining drop.
+    const fraction = from ? Math.max(0, (floor - from.y) / (height * fallSpan)) : 1;
+    const startY = from?.y ?? floor - height * fallSpan;
+    const tilt = 100 * fraction;
+    const duration = Math.max(60, 1000 * referenceTravel / speed * fraction);
+    const keys: Keyframe[] = fallStops.map(({ distance, drift: sway }, i) => {
+      const offset = i / (fallStops.length - 1);
+      const nextX = x + drift * offset + sway * fraction;
+      const nextY = startY + distance * height * fraction;
+      const nextAngle = angle + tilt * offset;
+      return { offset, transform: `translate3d(${nextX.toFixed(2)}px,${nextY.toFixed(2)}px,0) rotate(${nextAngle.toFixed(1)}deg)` };
     });
     animate(flake, keys, duration, () => {
-      const endY = y + travel, rotation = angle + tilt;
+      const endY = Math.max(startY, floor), rotation = angle + tilt;
       const viewHeight = Math.max(1, layer.clientHeight);
       const viewWidth = Math.max(1, layer.clientWidth);
       const contact = bankIndex(endX + diameter / 2);
       // A resized viewport may put the surface below the original landing point.
       if (endY + 1 < viewHeight - bankSurface(contact) - tipFactor * diameter) {
-        fall(index, endX, endY, rotation);
+        fall(index, { x: endX, y: endY, angle: rotation });
         return;
       }
       settling.add(flake);
@@ -373,8 +376,7 @@ export function startSnowfall(
           { transform: settleFrame(1, .68), opacity: 0 },
         ], Math.round(360 + baseDiameter * 5), () => {
           settling.delete(flake);
-          const nextDiam = baseDiameter * scale;
-          fall(index, random(0, Math.max(1, layer.clientWidth - nextDiam)), -nextDiam, random(-24, 24), true);
+          fall(index);
         });
         return;
       }
@@ -406,30 +408,28 @@ export function startSnowfall(
       const bounceDuration = Math.round(470 + hopHeight * 14 + baseDiameter * 4);
       animate(flake, bounceFrames, bounceDuration, () => {
         settling.delete(flake);
-        const nextDiam = baseDiameter * scale;
-        fall(index, random(0, Math.max(1, layer.clientWidth - nextDiam)), -nextDiam, random(-24, 24), true);
+        fall(index);
       });
-    });
+    }, delay);
   };
 
-  const launchAll = () => {
-    const w = Math.max(1, layer.clientWidth);
-    const h = Math.max(1, layer.clientHeight);
+  const launchAll = (initial = false) => {
     settling.clear();
     particles.forEach((flake, index) => {
       flake.style?.removeProperty?.("transform");
-      const diam = crystals[index].diameter * scale;
-      fall(index, random(0, Math.max(0, w - diam)), random(-diam, h * .94));
+      // On resize, refill the viewport immediately rather than replaying the initial stagger.
+      const delay = initial ? random(0, 8000) : -random(0, 1000 * referenceTravel / crystals[index].speed);
+      fall(index, undefined, delay);
     });
   };
-  launchAll();
+  launchAll(true);
 
   const release = () => {
     if (!drag) return;
-    const { index, x, y, angle } = drag;
+    const from = drag;
     drag = undefined;
-    particles[index].style.removeProperty("transform");
-    fall(index, x, y, angle);
+    particles[from.index].style.removeProperty("transform");
+    fall(from.index, from);
   };
 
   // Fade snowflakes smoothly while container dimensions change, rescale and fade back in once settled.

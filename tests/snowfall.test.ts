@@ -62,6 +62,11 @@ void test("反复落雪形成多频自然起伏雪沿，同步更新描边轮廓
   });
   const motion = startSnowfall(field, ridge, [makeCrystal("dust"), makeCrystal("dendrite")])!;
   try {
+    // CSS 回退把最后 6% 留给触底和消散，前 94% 仍与主动画等速。
+    for (const flake of flakes) {
+      assert.ok(Math.abs(parseFloat(flake.style.animationDuration) * .94 - 12) < 1e-6);
+      assert.equal(flake.style.animationDelay, "4s");
+    }
     assert.equal(field.hasAttribute("data-snow-accumulated"), true);
     const initialPath = ridge.getAttribute("d")!;
     const initialPoints = Array.from(initialPath.matchAll(/Q([\d.]+) ([\d.]+)/g), ([, x, y]) => [Number(x), Number(y)]);
@@ -141,11 +146,12 @@ class Particle {
   control = false;
   attrs = new Map<string, string>();
   style = { transform: "", removeProperty: () => { this.style.transform = ""; } };
-  animations: { frames: Keyframe[]; duration: number; cancelled: boolean; onfinish: (() => void) | null; cancel(): void }[] = [];
+  animations: { frames: Keyframe[]; duration: number; delay: number; cancelled: boolean; onfinish: (() => void) | null; cancel(): void }[] = [];
   setAttribute(name: string, value: string) { this.attrs.set(name, value); }
   animate(frames: Keyframe[], options?: KeyframeAnimationOptions) {
     const duration = typeof options === "number" ? options : Number(options?.duration ?? 0);
-    const animation = { frames, duration, cancelled: false, onfinish: null, cancel() { this.cancelled = true; } };
+    const delay = Number(options?.delay ?? 0);
+    const animation = { frames, duration, delay, cancelled: false, onfinish: null, cancel() { this.cancelled = true; } };
     this.animations.push(animation);
     return animation;
   }
@@ -190,6 +196,10 @@ void test("雪花仅响应空白处鼠标拖动；触底部分低弹渐隐、其
     assert.match(particle.style.transform, /translate3d\(220px,100px,0\)/);
     doc.emit("pointerup", pointer);
     assert.match(String(particle.animations[1].frames[0].transform), /translate3d\(220\.00px,100\.00px,0\)/);
+    const released = particle.animations[1];
+    const remaining = parseY(released.frames.at(-1)!.transform) - 100;
+    assert.equal(released.delay, 0);
+    assert.ok(Math.abs(released.duration - 9600 * remaining / (720 * 1.3)) < .1);
     // 命中弹跳分支（random=0.2 < 0.38）：低高度快速抛物线弹起并在弧线中渐隐
     particle.animations[1].onfinish!();
     assert.match(bank, /^M0 28 V/);
@@ -220,7 +230,8 @@ void test("雪花仅响应空白处鼠标拖动；触底部分低弹渐隐、其
   assert.equal(doc.listeners.size + view.listeners.size, 0);
 });
 
-void test("视口尺寸变动时渐隐雪花，稳定后按新尺寸缩放并渐出", async () => {
+void test("雪花按 Home Assistant 的节奏分段下落，视口变化时渐隐并按新高度保持节奏", async t => {
+  t.mock.method(Math, "random", () => .5);
   const view = Object.assign(new Events(), {
     Element: Particle, getComputedStyle: () => ({ transform: "" }),
     DOMMatrixReadOnly: class { a = 1; b = 0; e = 50; f = 40; },
@@ -237,7 +248,20 @@ void test("视口尺寸变动时渐隐雪花，稳定后按新尺寸缩放并渐
   };
   const crystal = makeCrystal("dendrite");
   const stop = startSnowfall(surface as unknown as HTMLDivElement, { setAttribute() {} } as unknown as SVGPathElement, [crystal])!.stop;
+  const checkFall = (index: number) => {
+    const { duration, frames } = particle.animations[index];
+    assert.equal(duration, 12000);
+    assert.deepEqual(frames.map(frame => frame.offset), [0, .25, .5, .75, 1]);
+    const y = frames.map(frame => parseY(frame.transform));
+    assert.ok(y[0] < -.3 * surface.clientHeight && y[4] < surface.clientHeight && y[4] > .94 * surface.clientHeight);
+    assert.deepEqual(y.slice(1).map((value, i) => Math.round((value - y[i]) * 100 / surface.clientHeight)), [40, 30, 25, 35]);
+    const x = frames.map(frame => Number(/translate3d\(([-\d.]+)px/.exec(String(frame.transform))![1]));
+    assert.deepEqual(x.map(value => Math.round(value - x[0])), [0, 10, -10, 10, 0]);
+    assert.deepEqual(frames.map(frame => Number(/rotate\(([-\d.]+)deg/.exec(String(frame.transform))![1])), [0, 25, 50, 75, 100]);
+  };
   try {
+    checkFall(0);
+    assert.equal(particle.animations[0].delay, 4000);
     const initialWidth = Number(particle.attrs.get("width"));
     assert.equal(cssVars.get("--snow-scale"), "1");
     assert.equal(attrs.has("data-snow-resizing"), false);
@@ -246,6 +270,8 @@ void test("视口尺寸变动时渐隐雪花，稳定后按新尺寸缩放并渐
     view.emit("resize", {});
     assert.equal(attrs.has("data-snow-resizing"), true);
     await new Promise(resolve => setTimeout(resolve, 340));
+    checkFall(1);
+    assert.equal(particle.animations[1].delay, -6000);
     assert.equal(attrs.has("data-snow-resizing"), false);
     assert.ok(Number(cssVars.get("--snow-scale")) > 1.35);
     assert.ok(Number(particle.attrs.get("width")) > initialWidth * 1.3);

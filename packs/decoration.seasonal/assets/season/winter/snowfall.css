@@ -8,27 +8,22 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .decoration-item {
     position: fixed;
-    inset-block-start: -2rem;
+    inset-block-start: -20vh;
     inset-inline-start: var(--lane);
-    --drift-time: 5s;
   }
 
   .decoration-item::before,
   .decoration-item::after,
   .decoration-particle {
     --fall-duration: var(--fall-time);
-    --fall-curve: cubic-bezier(0.36, 0.06, 0.7, 0.62);
-    --drift-duration: var(--drift-time);
     --phase: var(--delay);
-    --flake-opacity: 0.9;
+    opacity: 0.9;
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
     line-height: 1;
     font-size: var(--size);
-    animation:
-      snowfall var(--fall-duration) var(--fall-curve) var(--phase) infinite,
-      snow-drift var(--drift-duration) ease-in-out var(--phase) infinite alternate;
+    animation: snowfall var(--fall-duration) linear var(--phase) infinite backwards;
   }
 
   .decoration-item::before,
@@ -37,13 +32,10 @@ body {
   .decoration-item::after,
   .decoration-particle + .decoration-particle {
     --fall-duration: calc(var(--fall-time) + 4s);
-    --fall-curve: cubic-bezier(0.23, 0.08, 0.6, 0.72);
-    --drift-duration: calc(var(--drift-time) + 2s);
-    --phase: calc(var(--delay) - 6s);
-    --flake-opacity: 0.66;
+    --phase: calc(var(--delay) + 4s);
+    opacity: 0.66;
     inset-inline-start: clamp(0.45rem, 1.9vw, 2.3rem);
     font-size: calc(var(--size) * 0.93);
-    animation-direction: normal, alternate-reverse;
   }
 
   .decoration-particle { display: none; }
@@ -107,32 +99,28 @@ body {
     .decoration-part::after { transform: scaleY(-1); }
   }
 
-  .decoration-item:nth-child(3n) { --drift-time: 6.5s; }
-  .decoration-item:nth-child(1) { --lane: 3%; --size: 1.14rem; --fall-time: 17s; --delay: -4s; }
-  .decoration-item:nth-child(2) { --lane: 11%; --size: 1.5rem; --fall-time: 23s; --delay: -13s; }
-  .decoration-item:nth-child(3) { --lane: 19%; --size: 1.02rem; --fall-time: 20s; --delay: -17s; }
-  .decoration-item:nth-child(4) { --lane: 27%; --size: 1.33rem; --fall-time: 18s; --delay: -8s; }
-  .decoration-item:nth-child(5) { --lane: 36%; --size: 1.13rem; --fall-time: 24s; --delay: -3s; }
-  .decoration-item:nth-child(6) { --lane: 44%; --size: 1.58rem; --fall-time: 22s; --delay: -20s; }
-  .decoration-item:nth-child(7) { --lane: 51%; --size: 1.23rem; --fall-time: 19s; --delay: -11s; }
-  .decoration-item:nth-child(8) { --lane: 60%; --size: 1.4rem; --fall-time: 25s; --delay: -7s; }
-  .decoration-item:nth-child(9) { --lane: 69%; --size: 0.99rem; --fall-time: 16s; --delay: -12s; }
-  .decoration-item:nth-child(10) { --lane: 78%; --size: 1.48rem; --fall-time: 21s; --delay: -2s; }
-  .decoration-item:nth-child(11) { --lane: 86%; --size: 1.17rem; --fall-time: 20s; --delay: -10s; }
-  .decoration-item:nth-child(12) { --lane: 93%; --size: 1.29rem; --fall-time: 24s; --delay: -17s; }
+  .decoration-item:nth-child(1) { --lane: 3%; --size: 1.14rem; --fall-time: 8.5s; --delay: 1s; }
+  .decoration-item:nth-child(2) { --lane: 11%; --size: 1.5rem; --fall-time: 11.5s; --delay: 3.25s; }
+  .decoration-item:nth-child(3) { --lane: 19%; --size: 1.02rem; --fall-time: 10s; --delay: 2.25s; }
+  .decoration-item:nth-child(4) { --lane: 27%; --size: 1.33rem; --fall-time: 9s; --delay: 0.25s; }
+  .decoration-item:nth-child(5) { --lane: 36%; --size: 1.13rem; --fall-time: 12s; --delay: 1.75s; }
+  .decoration-item:nth-child(6) { --lane: 44%; --size: 1.58rem; --fall-time: 11s; --delay: 3.75s; }
+  .decoration-item:nth-child(7) { --lane: 51%; --size: 1.23rem; --fall-time: 9.5s; --delay: 1.5s; }
+  .decoration-item:nth-child(8) { --lane: 60%; --size: 1.4rem; --fall-time: 11.25s; --delay: 2.75s; }
+  .decoration-item:nth-child(9) { --lane: 69%; --size: 0.99rem; --fall-time: 8s; --delay: 2s; }
+  .decoration-item:nth-child(10) { --lane: 78%; --size: 1.48rem; --fall-time: 10.5s; --delay: 0.5s; }
+  .decoration-item:nth-child(11) { --lane: 86%; --size: 1.17rem; --fall-time: 9.25s; --delay: 0s; }
+  .decoration-item:nth-child(12) { --lane: 93%; --size: 1.29rem; --fall-time: 12s; --delay: 3s; }
 
   @media (width < 768px) {
     .decoration-item:nth-child(even) { display: none; }
   }
 
   @keyframes snowfall {
-    from { translate: 0 0; opacity: 0; }
-    12%, 88% { opacity: var(--flake-opacity); }
-    to { translate: 0 calc(100vh + 4rem); opacity: 0; }
-  }
-
-  @keyframes snow-drift {
-    from { transform: translateX(-0.6rem) rotate(-13deg); }
-    to { transform: translateX(1rem) rotate(18deg); }
+    from { translate: 0 -10vh; rotate: 0deg; }
+    25% { translate: 10px 30vh; }
+    50% { translate: -10px 60vh; }
+    75% { translate: 10px 85vh; }
+    to { translate: 0 120vh; rotate: 100deg; }
   }
 }
