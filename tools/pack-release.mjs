@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyArchives } from "./verify-archives.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dist = join(root, "dist");
@@ -26,6 +27,7 @@ try {
     stdio: "inherit",
   });
 
+  await verifyArchives(stage, name, version);
   for (const archive of [npmArchive, browserArchive]) {
     await rename(join(stage, archive), join(dist, archive));
   }
