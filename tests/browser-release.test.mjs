@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { access, cp, mkdtemp, readFile, rm, unlink } from "node:fs/promises";
+import { access, cp, mkdtemp, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { buildBrowser } from "../tools/build-browser.mjs";
-import { browserContract, framePlates } from "../tools/browser-release.mjs";
+import { browserContract, framePlates, validateRelease } from "../tools/browser-release.mjs";
 import { effectDirectory } from "../tools/pack-layout.mjs";
 import { publishBrowser } from "../tools/publish-browser.mjs";
 
@@ -31,8 +31,20 @@ test("browser releases are self-contained, activate atomically and keep older as
   const site = join(work, "served");
   const current = async () => JSON.parse(await readFile(join(site, "current.json"), "utf8"));
 
-  await buildBrowser(first, "27.0.1");
-  await buildBrowser(next, "27.0.2");
+  await buildBrowser(first, { version: "27.0.1", buildTrain: "1A", build: 1 });
+  await buildBrowser(next, { version: "27.0.2", buildTrain: "1A", build: 2 });
+  const manifest = join(first, "release.json");
+  const metadata = JSON.parse(await readFile(manifest, "utf8"));
+  assert.equal(metadata.buildNumber, "1A1");
+  assert.equal(metadata.channel, "release");
+  for (const buildNumber of ["1B1", "1A01", "1A1\n", undefined]) {
+    await writeFile(manifest, JSON.stringify({ ...metadata, buildNumber }));
+    await assert.rejects(validateRelease(first), /build metadata/);
+  }
+  // Existing releases have neither field and must remain usable for rollback.
+  delete metadata.buildNumber;
+  delete metadata.channel;
+  await writeFile(manifest, JSON.stringify(metadata));
   await cp(next, incomplete, { recursive: true });
   await unlink(join(incomplete, `packs/decoration.seasonal/assets/${effectDirectory("winter-village")}/winter-village.png`));
   assert.equal(await publishBrowser(site, first), "27.0.1");

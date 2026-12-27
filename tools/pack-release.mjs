@@ -6,7 +6,8 @@ import { verifyArchives } from "./verify-archives.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dist = join(root, "dist");
-const { name, version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+const metadata = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+const { name, version } = metadata;
 const browserName = `${name}-browser`;
 const npmArchive = `${name}-${version}.tgz`;
 const browserArchive = `${browserName}-${version}.tgz`;
@@ -21,13 +22,13 @@ try {
   });
 
   const { buildBrowser } = await import("./build-browser.mjs");
-  await buildBrowser(join(stage, version), version);
+  await buildBrowser(join(stage, version), metadata);
   execFileSync("tar", ["-czf", join(stage, browserArchive), "-C", stage, version], {
     env: { ...process.env, COPYFILE_DISABLE: "1" },
     stdio: "inherit",
   });
 
-  await verifyArchives(stage, name, version);
+  await verifyArchives(stage, metadata);
   for (const archive of [npmArchive, browserArchive]) {
     await rename(join(stage, archive), join(dist, archive));
   }

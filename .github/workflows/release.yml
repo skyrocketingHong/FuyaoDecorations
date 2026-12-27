@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
       publish: ${{ steps.plan.outputs.publish }}
       commit: ${{ steps.plan.outputs.commit }}
     steps:
@@ -79,6 +80,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
+          BUILD: ${{ needs.build.outputs.build }}
           COMMIT: ${{ needs.build.outputs.commit }}
         shell: bash
         run: |
@@ -108,7 +110,10 @@ jobs:
           fi
 
           # Keep the release private until GitHub reports the correct digest for every asset.
-          notes="浏览器更新请使用 ${browser}，项目依赖使用 ${npm}。两个归档的 SHA-256 见 SHA256SUMS。
+          notes="构建号 $BUILD。npm 与浏览器包包含相同的构建标识。旧版浏览器包仍可用于回滚。
+          Build $BUILD. Both archives carry the same build identifier. Older browser archives can still be activated for rollback.
+
+          浏览器更新请使用 ${browser}，项目依赖使用 ${npm}。两个归档的 SHA-256 见 SHA256SUMS。
           Use $browser for browser updates and $npm for local npm installs. Verify both against SHA256SUMS."
           id=$(gh api -X POST "$api/releases" -f tag_name="$tag" -f target_commitish="$COMMIT" \
             -f name="FuyaoDecorations $VERSION" -f body="$notes" -F draft=true --jq .id)

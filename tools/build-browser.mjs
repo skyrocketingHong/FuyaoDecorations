@@ -3,15 +3,16 @@ import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/pro
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { decorationPacks } from "../dist/catalog.js";
-import { browserContract, digestFiles, framePlates, isBrowserVersion } from "./browser-release.mjs";
+import { browserContract, buildNumber, digestFiles, framePlates } from "./browser-release.mjs";
 import { effectFiles, listPackAssets } from "./pack-layout.mjs";
 
 const project = new URL("../", import.meta.url);
 const source = path => fileURLToPath(new URL(path, project));
 const read = path => readFile(source(path), "utf8");
 
-export async function buildBrowser(directory, version) {
-  if (!isBrowserVersion(version)) throw new Error(`Invalid decoration version: ${version}`);
+export async function buildBrowser(directory, metadata) {
+  const { version, betaFrom } = metadata;
+  const number = buildNumber(metadata);
   await mkdir(directory, { recursive: true });
 
   // Keep the compiled module one directory below the package root, as in the
@@ -53,18 +54,22 @@ export async function buildBrowser(directory, version) {
   await cp(source("NOTICE.md"), join(directory, "NOTICE.md"));
   await cp(source("licenses/"), join(directory, "licenses"), { recursive: true });
 
-  const release = { contract: browserContract, version, files: await digestFiles(directory) };
+  const release = {
+    contract: browserContract, version, buildNumber: number,
+    channel: betaFrom === undefined ? "release" : "beta", files: await digestFiles(directory),
+  };
   await writeFile(join(directory, "release.json"), JSON.stringify(release, null, 2) + "\n");
 }
 
 if (process.argv[1] && source("tools/build-browser.mjs") === process.argv[1]) {
-  const { version } = JSON.parse(await read("package.json"));
+  const metadata = JSON.parse(await read("package.json"));
+  const { version } = metadata;
   const output = source("browser-dist/");
   await mkdir(output, { recursive: true });
   const stage = await mkdtemp(join(output, ".build-"));
   const destination = join(output, version);
   try {
-    await buildBrowser(stage, version);
+    await buildBrowser(stage, metadata);
     await rm(destination, { recursive: true, force: true });
     await rename(stage, destination);
     console.log(`Browser decoration release: ${destination}`);

@@ -17,7 +17,8 @@ async function installRelease(root, source) {
     } catch (error) {
       if (error.code !== "EEXIST" && error.code !== "ENOTEMPTY") throw error;
       const installed = await validateRelease(destination, release.version);
-      if (JSON.stringify(installed.files) !== JSON.stringify(release.files)) {
+      if (installed.buildNumber !== release.buildNumber || installed.channel !== release.channel ||
+          JSON.stringify(installed.files) !== JSON.stringify(release.files)) {
         throw new Error(`Version ${release.version} is already installed with different contents`);
       }
     }

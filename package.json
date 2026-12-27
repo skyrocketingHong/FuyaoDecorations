@@ -1,6 +1,8 @@
 {
   "name": "fuyao-decorations",
   "version": "27.4.2",
+  "buildTrain": "1E",
+  "build": 1,
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -75,7 +77,8 @@
   },
   "scripts": {
     "generate:solar": "node packs/decoration.seasonal/generate-solar-scenes.mjs",
-    "build": "tsc -p tsconfig.json && node tools/build-resources.mjs",
+    "version:check": "node tools/release-plan.mjs --check",
+    "build": "npm run version:check && tsc -p tsconfig.json && node tools/build-resources.mjs",
     "build:browser": "npm run build && node tools/build-browser.mjs",
     "test": "npm run build && node --experimental-strip-types --test tests/*.test.*",
     "pack": "node tools/pack-release.mjs",

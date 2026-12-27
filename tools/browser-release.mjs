@@ -16,6 +16,28 @@ export function isBrowserVersion(value) {
   return typeof value === "string" && value.trim() === value && versionPattern.test(value);
 }
 
+function trainFor(version) {
+  if (!isBrowserVersion(version)) throw new Error("Expected a stable Y.M.P version");
+  const [year, minor] = version.split(".").map(BigInt);
+  let letters = "";
+  for (let n = minor + 1n; n > 0n; n = (n - 1n) / 26n) {
+    letters = String.fromCharCode(65 + Number((n - 1n) % 26n)) + letters;
+  }
+  if (year < 27n) throw new Error("Build Trains start with year 27");
+  return String(year - 26n) + letters;
+}
+
+export function buildNumber({ version, buildTrain, build, betaFrom }) {
+  if (buildTrain !== trainFor(version)) {
+    throw new Error(`Incorrect Build Train for ${version}: ${buildTrain}`);
+  }
+  if (!Number.isSafeInteger(build) || build < 1 ||
+      (betaFrom !== undefined && (!Number.isSafeInteger(betaFrom) || betaFrom < 1 || betaFrom > build))) {
+    throw new Error("Expected a positive build serial and a valid Beta baseline");
+  }
+  return buildTrain + (betaFrom === undefined ? "" : "9") + build;
+}
+
 export async function digestFiles(directory) {
   const entries = await readdir(directory, { recursive: true, withFileTypes: true });
   const files = [];
@@ -44,5 +66,14 @@ export async function validateRelease(directory, expectedVersion) {
       Object.entries(actual).some(([file, checksum]) => manifest.files[file] !== checksum)) {
     throw new Error(`Incomplete or changed browser decoration release: ${manifest.version}`);
   }
-  return { version: manifest.version, files: actual };
+  const { version, buildNumber: number, channel } = manifest;
+  // Legacy archives have neither field. Reject partial or inconsistent metadata.
+  if (number !== undefined || channel !== undefined) {
+    const prefix = trainFor(version) + (channel === "beta" ? "9" : "");
+    if (!["release", "beta"].includes(channel) || typeof number !== "string" || !number.startsWith(prefix) ||
+        !/^[1-9]\d*$/.test(number.slice(prefix.length)) || !Number.isSafeInteger(Number(number.slice(prefix.length)))) {
+      throw new Error("Invalid browser build metadata");
+    }
+  }
+  return { version, buildNumber: number, channel, files: actual };
 }
