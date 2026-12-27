@@ -7,7 +7,7 @@
 <p align="center">Framework-independent seasonal effects, festival artwork, solar-term scenes, and a monthly schedule calendar for browser applications.</p>
 
 <p align="center">
-  <img alt="Version 27.4.2" src="https://img.shields.io/badge/version-27.4.2-blue">
+  <img alt="Version 27.4.3" src="https://img.shields.io/badge/version-27.4.3-blue">
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
   <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
 </p>
@@ -41,8 +41,8 @@ Build, test, and package locally, then install the generated npm tarball in your
 npm ci
 npm test
 npm run pack
-# Copy dist/fuyao-decorations-27.4.2.tgz to your application, then install it:
-npm install --save-exact ./vendor/fuyao-decorations-27.4.2.tgz
+# Copy dist/fuyao-decorations-27.4.3.tgz to your application, then install it:
+npm install --save-exact ./vendor/fuyao-decorations-27.4.3.tgz
 ```
 
 ### 2. Mount decorations
@@ -158,6 +158,8 @@ syncDecorations();
 
 ### Automated releases
 
+Version 27.4.3 (1E1) adds matching build information to both archives. Run `npm run version:check` to check the root version, `buildTrain`, `build` and lockfile. Year 27 starts generation 1. Minor versions start at 0 for A, continue through Z and then AA. Patches keep the train and advance the serial. Setting `betaFrom` prefixes the serial with 9 and blocks stable publication. Browser `release.json` now includes `buildNumber` and `channel`. Existing version URLs and rollback procedures remain valid.
+
 [GitHub Actions](.github/workflows/release.yml) runs `npm test` followed by `npm run pack` on pull requests and pushes to `main`. Packaging unpacks both archives and checks npm exports, frame scripts, browser file digests, entry points and catalog consistency before pruning old archives.
 
 A push to `main` containing a `chore(release): Y.M.P` commit publishes the final commit in the push. For a batch of releases the newest first-parent release subject must match the package and lockfile versions. Alternatively, push a matching `vY.M.P` tag on a commit in the history of `main`, or dispatch the workflow from `main` with the full version. Use one method per version.
@@ -174,7 +176,7 @@ Publish or roll back releases with `tools/publish-browser.mjs`:
 
 ```sh
 # Install a release directory and atomically switch current.json
-node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.2
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.3
 
 # Roll back to a version already installed under versions/
 node tools/publish-browser.mjs /path/to/decorations --activate 27.4.1

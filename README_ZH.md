@@ -7,7 +7,7 @@
 <p align="center">不依赖前端框架的网页季节动效、节庆插画、二十四节气场景与排班月历库。</p>
 
 <p align="center">
-  <img alt="版本 27.4.2" src="https://img.shields.io/badge/version-27.4.2-blue">
+  <img alt="版本 27.4.3" src="https://img.shields.io/badge/version-27.4.3-blue">
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6">
   <img alt="Node.js >=22.13" src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933">
 </p>
@@ -41,8 +41,8 @@ FuyaoDecorations 基于标准 DOM API 编写，不依赖 React、Svelte 或其�
 npm ci
 npm test
 npm run pack
-# 将 dist/fuyao-decorations-27.4.2.tgz 复制到业务项目后安装：
-npm install --save-exact ./vendor/fuyao-decorations-27.4.2.tgz
+# 将 dist/fuyao-decorations-27.4.3.tgz 复制到业务项目后安装：
+npm install --save-exact ./vendor/fuyao-decorations-27.4.3.tgz
 ```
 
 ### 2. 挂载装饰效果
@@ -158,6 +158,8 @@ syncDecorations();
 
 ### 自动发布
 
+27.4.3（1E1）补齐了两个归档的构建信息。`npm run version:check` 核对根目录 `package.json` 中的版本、`buildTrain`、`build` 和锁文件。年度 27 对应第 1 代，第二段从 0 开始依次对应 A、B、C，Z 后接 AA。补丁版沿用构建列车并递增序号。仅 Beta 设置 `betaFrom`，序号前加 9，禁止作为正式版发布。浏览器包的 `release.json` 增加 `buildNumber` 和 `channel`。原有版本地址和回滚流程保持不变。
+
 [GitHub Actions](.github/workflows/release.yml) 在拉取请求和 `main` 推送时先执行 `npm test`，再执行 `npm run pack`。构包会解开两个实际归档，核对 npm 导出、隔离帧、浏览器文件摘要、入口和效果目录。校验全部通过后才清理旧归档。
 
 当推送到 `main` 的提交包含 `chore(release): Y.M.P` 时，流水线用本次推送的最终提交发布。多次升版合并推送时，主线最后一条发布标题必须与当前版本和锁文件一致。也可以推送指向 `main` 历史提交的同版本 `vY.M.P` 标签，或在 `main` 手动运行工作流并填写完整版本。每个版本只用一种方式。
@@ -174,7 +176,7 @@ FuyaoManager 的“平台更新 → 装饰包”使用稳定版的浏览器归�
 
 ```sh
 # 安装版本目录并原子切换 current.json
-node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.2
+node tools/publish-browser.mjs /path/to/decorations browser-dist/27.4.3
 
 # 回滚到 versions/ 下已有的历史版本
 node tools/publish-browser.mjs /path/to/decorations --activate 27.4.1
